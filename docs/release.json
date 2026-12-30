@@ -1,0 +1,60 @@
+{
+ "run_date": "2026-12-29",
+ "frontier": {
+  "name": "Farsight probe-and-prune adaptation",
+  "source": "https://arxiv.org/abs/2612.38503",
+  "released": "2026-12-23",
+  "paper_license": "CC BY 4.0",
+  "code_used": false,
+  "location": "crates/bs-probe",
+  "benchmark": [
+   "cargo",
+   "run",
+   "-q",
+   "--release",
+   "-p",
+   "bs-eval",
+   "--",
+   "--probe"
+  ]
+ },
+ "enterprise": [
+  {
+   "project": "smithy-lang/smithy-rs",
+   "org": "aws",
+   "crate": "aws-smithy-types",
+   "license": "Apache-2.0",
+   "location": "crates/bs-timeline/src/lib.rs",
+   "indispensable": "RFC 3339 chat-export timestamps cannot be ordered without it"
+  },
+  {
+   "project": "cloudflare/lol-html",
+   "org": "cloudflare",
+   "crate": "lol_html",
+   "license": "BSD-3-Clause",
+   "location": "crates/bs-ingest-html/src/lib.rs",
+   "indispensable": "HTML exports cannot be added without it"
+  }
+ ],
+ "ruvnet": [
+  {
+   "project": "ruvnet/ruvector",
+   "crate": "ruvector-dag",
+   "license": "MIT",
+   "location": "crates/bs-graph/src/lib.rs",
+   "indispensable": "stale and circular reliance findings"
+  },
+  {
+   "project": "ruvnet/ruvector",
+   "crate": "rvf-crypto",
+   "license": "MIT OR Apache-2.0",
+   "location": "crates/bs-provenance/src/lib.rs",
+   "indispensable": "saved desk verification"
+  }
+ ],
+ "attestations": {
+  "discovery_15_enterprise_8_ruvnet_3_concepts": false,
+  "novelty_search_recorded": false,
+  "independent_concept_score_85": false
+ }
+}

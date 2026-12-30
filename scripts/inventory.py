@@ -1,4 +1,4 @@
-"""Count crates, ADRs, contexts and source lines. --strict exits 1 below the contract minimums."""
+"""Count crates, ADRs, contexts and source lines. Thresholds are enforced by gates.py."""
 import pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -25,6 +25,3 @@ functional_ts = lines(ts)
 print(f"crates={len(crates)} adrs={len(adrs)} contexts={len(contexts)}")
 print(f"functional_rust={functional_rust} frontend_ts={functional_ts} rust_share={functional_rust / (functional_rust + functional_ts):.1%}")
 print(f"handwritten_js=0 test_lines_rust={inline_tests + lines(rust_tests)} test_lines_ts={lines(root.glob('web/e2e/*.ts')) + lines(root.glob('web/src/*.test.ts'))}")
-if "--strict" in sys.argv and (len(crates) < 20 or len(adrs) < 25 or len(contexts) < 10):
-    print("GATE FAILED: inventory below 20 crates / 25 ADRs / 10 contexts")
-    sys.exit(1)

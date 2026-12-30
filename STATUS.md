@@ -1,9 +1,8 @@
-# Backstitch build status (2026-12-29)
+# Backstitch status (2026-12-29 Toronto): NOT RELEASED
 
-- [x] 23 Rust crates; 66 Rust tests pass, 1 ignored known limit; 3 TypeScript tests
-- [x] Reading workspace; 12 browser journeys pass (desktop and mobile); screenshots inspected
-- [x] Independent review: 15 of 23 black-box tests failed first; 22 pass after fixes
-- [x] Local engineering validation exit 0
-- [!] Held-out gate FAILED: 371/500 vs 359/500 (needs +10 points)
-- [!] No qualifying same-week frontier method; integrations 1/3 enterprise, 2/3 Ruvnet; ADRs 20/25
-- [ ] Hosted CI, Pages deployment, public verification
+- Product: reading workspace with margin notes, timeline, reversible edits, "Settle it" questions.
+- Probe benchmark (held out, run once): PASS, 121 vs 987 questions, 500/500.
+- Ordering accuracy benchmark: FAILED twice (97/500, then 371 vs 359); claim withdrawn.
+- Unmet gates: enterprise integrations 1/3, ruvnet 0/3 (cooldowns), discovery breadth, novelty search, concept score.
+- CI runs the full validation and fails at those gates. No deployment. No ledger entry.
+- Note: an earlier broad `pkill -f "vite preview"` from this slot may have stopped another slot's local preview server.

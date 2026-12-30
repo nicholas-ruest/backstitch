@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fixed validation command. `engineering` must pass to deploy; `gates` reports publication eligibility.
-# With no argument both run and any failure fails the command.
+# Fixed validation command: engineering checks, then release gates. Any failure fails the command,
+# and CI deploys only when it succeeds. `engineering` or `gates` runs one half for development.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,12 +28,7 @@ engineering() {
 }
 
 gates() {
-  local failed=0
-  cargo run -q --release -p bs-eval || { echo "GATE FAILED: held-out threshold (see docs/preregistration.md)"; failed=1; }
-  echo "GATE FAILED: no qualifying same-week frontier method"; failed=1
-  echo "GATE FAILED: qualifying integrations are 1/3 enterprise and 2/3 Ruvnet"
-  python3 -I scripts/inventory.py --strict || failed=1
-  return $failed
+  python3 -I scripts/gates.py
 }
 
 case "${1:-all}" in

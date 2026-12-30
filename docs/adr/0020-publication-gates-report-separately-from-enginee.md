@@ -1,6 +1,6 @@
 # ADR-0020: Publication gates report separately from engineering
 
-Status: Accepted (2026-12-29)
+Status: Superseded by ADR-0022 (2026-12-29)
 
 ## Context
 The contract gates are not met, and hiding that or blocking the preview would both mislead.

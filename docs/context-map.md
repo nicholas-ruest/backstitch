@@ -9,7 +9,7 @@
 | 3 | **Claim extraction** | `Claim` | questions and proposals are not decisions | bs-cues | none |
 | 4 | **Topics and references** | topic assignment, `Reference` | one topic per claim; dangling means missing | bs-topics, bs-reference | none |
 | 5 | **Corroboration** | decision group | a return to an old choice is not merged | bs-corroborate | none |
-| 6 | **Ordering** | `Solution` | certain only if all optimal orders agree | bs-evidence, bs-order | none |
+| 6 | **Ordering** | `Solution` | certain only if all optimal orders agree | bs-evidence, bs-order, bs-probe | none |
 | 7 | **Standing and findings** | `Status`, `Finding` | current needs certainty; missing content is never invented | bs-status, bs-gaps, bs-graph | ruvector-dag |
 | 8 | **Correction** | command log | replayable, bounded | bs-edit | user input |
 | 9 | **Workspace** | `Workspace` | accepted state changes only if analysis succeeds; receipts match | bs-workspace, bs-provenance | rvf-crypto, saved files |

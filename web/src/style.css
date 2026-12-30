@@ -39,7 +39,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 19rem 22rem; height:
 .line.on { background: var(--mark); box-shadow: inset 4px 0 0 var(--thread); }
 .doc h2 { position: sticky; top: -1.25rem; background: var(--paper); z-index: 1; padding-top: .4rem; }
 .settle { border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); margin: 0 0 1rem; padding: .5rem .6rem; display: grid; gap: .4rem; min-width: 0; }
-.settle legend { font-size: var(--s0); text-transform: capitalize; padding: 0 .3rem; }
+.settle legend { font-size: var(--s0); padding: 0 .3rem; }
+.settle legend b { text-transform: capitalize; }
 .choice { display: grid; justify-items: start; text-align: left; padding: .45rem .6rem; line-height: 1.4; }
 .choice q { font-family: var(--serif); overflow-wrap: anywhere; } .choice small { color: var(--soft); }
 .choice:hover { border-color: var(--thread); background: var(--mark); }

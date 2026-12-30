@@ -2,15 +2,17 @@
 
 **Check which decisions in a meeting handoff still stand, and see the line that says so.**
 
-[Open the live preview](https://nicholas-ruest.github.io/backstitch-dream-machine-20261229/) · MIT · runs in your browser, nothing uploaded
+MIT · runs in your browser, nothing uploaded
 
-> Preview, not a certified delivery. The publication gates below are **not met**.
+> **Not released.** Release gates are unmet, so CI fails and nothing is deployed. Run it locally (below).
 
 Handoffs arrive with decisions recapped out of order, replaced choices listed as current, and references to decisions nobody wrote down. Put the chat, notes or call transcript on the desk. Backstitch ties each decision to its line, orders them where the evidence allows, says "unconfirmed" where it does not, and lets you correct it with undo.
 
 ![Desktop: transcript with margin notes, decision timeline and the cited passages](docs/assets/desktop.png)
 
 <img src="docs/assets/mobile.png" alt="Phone: selected decision shown with its quoted source" width="320">
+
+**Settle it.** Where the sources cannot say which decision came later, Backstitch asks you, and only about pairs that can still change what is current.
 
 ## How it works
 
@@ -21,32 +23,33 @@ Handoffs arrive with decisions recapped out of order, replaced choices listed as
 
 ## Enterprise open source
 
-| Project | Maintainer, licence | Pinned | Role and location | Success / rejection tested | Lost without it |
-|---|---|---|---|---|---|
-| [lol_html](https://github.com/cloudflare/lol-html) | Cloudflare, BSD-3-Clause | 3.0.3 @ `9ae5834` | HTML export ingestion, `crates/bs-ingest-html` | block text read, script ignored / no-block document rejected | HTML exports cannot be added |
+| Project | Maintainer, licence | Pinned | Role and location | Success / rejection tested | Lost without it | Counts? |
+|---|---|---|---|---|---|---|
+| [smithy-rs](https://github.com/smithy-lang/smithy-rs) `aws-smithy-types` | AWS, Apache-2.0 | 1.10.1 | RFC 3339 instants, `crates/bs-timeline` | offsets converted / bad month and offset-less input refused | ordering of chat-export timestamps | yes |
+| [lol_html](https://github.com/cloudflare/lol-html) | Cloudflare, BSD-3-Clause | 3.0.3 @ `9ae5834` | HTML ingestion, `crates/bs-ingest-html` | block text read, script ignored / no-block document refused | HTML exports | no: cooldown |
 
 ## Ruvnet open source
 
-| Project | Licence | Pinned | Role and location | Success / rejection tested | Lost without it |
-|---|---|---|---|---|---|
-| [ruvector-dag](https://github.com/ruvnet/ruvector) | MIT | 2.3.0 @ `aed07bd` | reliance graph, `crates/bs-graph` | transitive dependents / cycle rejected | stale and circular warnings |
-| [rvf-crypto](https://github.com/ruvnet/ruvector) | MIT OR Apache-2.0 | 0.3.1 @ `74b9f19` | SHAKE-256 receipts, `crates/bs-provenance` | chain verifies / tamper rejected | saved desks load unchecked |
+| Project | Licence | Pinned | Role and location | Success / rejection tested | Lost without it | Counts? |
+|---|---|---|---|---|---|---|
+| [ruvector-dag](https://github.com/ruvnet/ruvector) | MIT | 2.3.0 @ `aed07bd` | reliance graph, `crates/bs-graph` | dependents found / cycle refused | stale and circular warnings | no: cooldown |
+| [rvf-crypto](https://github.com/ruvnet/ruvector) | MIT OR Apache-2.0 | 0.3.1 @ `74b9f19` | receipts, `crates/bs-provenance` | chain verifies / tamper refused | saved-desk verification | no: cooldown |
 
-The contract asks for three of each. This build has **one enterprise and two Ruvnet** integrations.
+Three of each are required. **Eligible: 1 enterprise, 0 Ruvnet.** `python3 -I scripts/gates.py` prints every gate.
 
-## Measured result: threshold missed
+## Measured results
 
-On synthetic chains authored for this repo (500 held-out episodes, [preregistration](docs/preregistration.md)):
+**Questions needed to settle a decision** ([preregistration](docs/preregistration-probe.md), 500 unseen synthetic episodes, run once): threshold met.
 
-| | latest decision correct |
-|---|---|
-| Handoff as written | 359 |
-| Timestamp sort | 266 |
-| Backstitch | 371 (+2.4 points; 10 required) |
+| | questions | settled correctly |
+|---|---|---|
+| Ask every unordered pair | 482 | not run |
+| Tournament over all decisions | 987 | 500/500 by construction |
+| Probe only what can change the answer | 121 | 500/500 |
 
-When Backstitch named a current decision it was wrong 0 of 371 times; it declined the other 129. The first run failed outright (97/500) and led to two fixes (ADR-0012, 0013). This is not evidence of accuracy on real meetings.
+The method adapts the probe-and-prune loop of [Farsight](https://arxiv.org/abs/2612.38503) (2026-12-23); no Farsight code is used. Choosing the latest among still-possible items is classical, so the claim is the adaptation, not a new algorithm. Truthful answers are assumed.
 
-The ordering method is an exact weighted feedback-arc-set programme, O(n² 2ⁿ n), up to 12 decisions per topic. It is **not** a same-week frontier method; none was found.
+**Unprompted ordering accuracy** ([preregistration](docs/preregistration.md)): threshold **missed**, 371/500 against 359/500 for the handoff as written (10 points required). That claim is withdrawn.
 
 ## Independent review
 
@@ -57,13 +60,13 @@ A separate Claude reviewer wrote 23 black-box tests against the promise "never p
 ```mermaid
 flowchart LR
   F[chat · notes · VTT · HTML] --> I[ingest] --> C[cues] --> T[topics + references]
-  T --> E[evidence] --> O[exact ordering] --> S[standing + findings] --> V[reading model]
+  T --> E[evidence] --> O[exact ordering] --> S[standing + findings] --> P[probe] --> V[reading model]
   L[(correction log)] --> C
   W[workspace + receipts] --- L
   V --> B[TypeScript view]
 ```
 
-23 Rust crates, 11 [bounded contexts](docs/context-map.md), 20 [decision records](docs/adr) (contract asks 25). Counts: `python3 -I scripts/inventory.py`. Functional source is about 84% Rust; TypeScript only renders and relays; no handwritten JavaScript.
+24 Rust crates, 11 [bounded contexts](docs/context-map.md), 25 [decision records](docs/adr). Counts: `python3 -I scripts/inventory.py`. Functional source is about 84% Rust; TypeScript only renders and relays; no handwritten JavaScript.
 
 ## Run and verify
 
@@ -71,8 +74,8 @@ Needs Rust with `wasm32-unknown-unknown`, `wasm-pack` 0.15.1, `cargo-audit`, Nod
 
 ```sh
 cd web && npm ci && npx playwright install chromium && npm run wasm && npm run build && npm run preview
-./scripts/validate.sh engineering   # must pass to deploy
-./scripts/validate.sh gates         # publication eligibility; currently fails
+./scripts/validate.sh               # engineering then release gates; currently fails at the gates
+./scripts/validate.sh engineering   # development subset
 ```
 
 ## Privacy, security, limits
