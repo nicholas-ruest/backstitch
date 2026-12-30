@@ -3,12 +3,25 @@
 //! AWS `aws-smithy-types`.
 use aws_smithy_types::date_time::{DateTime, Format};
 
-/// Minutes since the epoch for an RFC 3339 instant that states its offset.
+/// Added to offset-stated instants so they never compare with unzoned local times. A multiple of
+/// 1440, so the displayed clock is unchanged.
+const INSTANT: i64 = 1440 * 1_000_000_000;
+
+/// Marked UTC minutes for an RFC 3339 instant that states its offset.
 fn instant(s: &str) -> Option<i64> {
+    // Accept `T11:00Z` as well as `T11:00:00Z`.
+    let mut s = s.to_string();
+    if let Some(t) = s.find('T') {
+        let zone = s[t..].find(['Z', '+', '-']).map(|z| t + z);
+        if let Some(z) = zone.filter(|z| z - t == 6) {
+            s.insert_str(z, ":00");
+        }
+    }
+    let s = s.as_str();
     let t = DateTime::from_str(s, Format::DateTimeWithOffset).ok()?;
     // Clock-only values live below one day, so instants from 1970-01-01 itself are refused.
     let minutes = t.secs().div_euclid(60);
-    (minutes >= 1440).then_some(minutes)
+    (minutes >= 1440).then_some(INSTANT + minutes)
 }
 
 /// Days from 1970-01-01 for a civil date (proleptic Gregorian).
@@ -65,6 +78,12 @@ pub fn split_time(line: &str) -> (Option<i64>, &str) {
     }
     if let Some(day) = date(first) {
         let (second, after) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+        if second.ends_with('Z') || second.contains('+') {
+            if let Some(at) = instant(&format!("{first}T{second}")) {
+                return (Some(at), after.trim_start());
+            }
+        }
+        let (second, after) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
         return match clock(second) {
             Some(c) => (Some(day + c), after.trim_start()),
             None => (Some(day), rest),
@@ -79,6 +98,9 @@ pub fn split_time(line: &str) -> (Option<i64>, &str) {
 /// Whether two times order two lines. Clock-only times say nothing across files (the day is
 /// unknown); a bare date says nothing about another time on the same day.
 pub fn comparable(a: i64, b: i64, same_source: bool) -> bool {
+    if (a >= INSTANT) != (b >= INSTANT) {
+        return false;
+    }
     match (a < 1440, b < 1440) {
         (true, true) => same_source,
         (false, false) => a / 1440 != b / 1440 || (a % 1440 != 0 && b % 1440 != 0),
@@ -101,6 +123,10 @@ mod tests {
         let a = split_time("2026-03-02T10:00:00+02:00 x").0;
         assert_eq!(a, split_time("2026-03-02T08:00:00Z x").0);
         assert!(a.is_some());
+        assert_eq!(a, split_time("2026-03-02 08:00Z x").0);
+        assert_eq!(split_time("2026-03-02 10:00:00+02:00 x"), (a, "x"));
+        let local = split_time("2026-03-02 08:00 x").0;
+        assert!(!comparable(a.unwrap_or(0), local.unwrap_or(0), true));
         assert_eq!(split_time("2026-13-02T08:00:00Z x").0, None);
         assert_eq!(split_time("2026-03-02T08:00:00 x").0, None);
     }

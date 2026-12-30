@@ -6,17 +6,7 @@
   "released": "2026-12-23",
   "paper_license": "CC BY 4.0",
   "code_used": false,
-  "location": "crates/bs-probe",
-  "benchmark": [
-   "cargo",
-   "run",
-   "-q",
-   "--release",
-   "-p",
-   "bs-eval",
-   "--",
-   "--probe"
-  ]
+  "location": "crates/bs-probe"
  },
  "enterprise": [
   {
@@ -55,6 +45,12 @@
  "attestations": {
   "discovery_15_enterprise_8_ruvnet_3_concepts": false,
   "novelty_search_recorded": false,
-  "independent_concept_score_85": false
+  "independent_concept_score_85": false,
+  "independent_review_accepts_crate_substance": false
+ },
+ "independent_review": {
+  "concept_score": 53,
+  "weights": "relevance 20/30, pain 11/20, repeat 6/15, differentiation 7/15, integration 3/10, feasibility 6/10",
+  "crates": "split judged largely artificial; reviewer would expect 10-12"
  }
 }

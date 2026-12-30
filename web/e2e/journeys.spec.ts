@@ -132,6 +132,9 @@ test('asks only what can change the answer, and the answer can be taken back', a
   const question = page.getByRole('group', { name: /ranking.*which came later/i });
   await expect(question).toContainText('One answer settles this.');
   await expect(page.getByRole('group', { name: /index.*which came later/i })).toHaveCount(0);
+  await question.getByRole('button', { name: /Both stand/ }).click();
+  await expect(question).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
   await question.getByRole('button', { name: /semantic reranking/ }).click();
   await expect(question).toHaveCount(0);
   await expect(page.locator('.thread', { hasText: 'ranking' }).locator('h3')).toContainText('Settled');

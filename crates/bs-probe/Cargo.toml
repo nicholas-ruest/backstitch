@@ -11,6 +11,7 @@ serde.workspace = true
 bs-kernel = { path = "../bs-kernel" }
 bs-engine = { path = "../bs-engine" }
 bs-status = { path = "../bs-status" }
+bs-order = { path = "../bs-order" }
 
 [dev-dependencies]
 bs-source = { path = "../bs-source" }

@@ -178,6 +178,8 @@ pub struct ProbeReport {
     pub candidate: u32,
     /// Champion tournament over all decisions.
     pub tournament: u32,
+    /// Champion tournament over decisions the evidence has not already superseded.
+    pub pruned_tournament: u32,
     /// Every pair the evidence leaves unordered.
     pub unordered_pairs: u32,
     /// Episodes settled on the true latest choice.
@@ -188,7 +190,7 @@ impl ProbeReport {
     /// Preregistered threshold (docs/preregistration-probe.md).
     pub fn passes(&self) -> bool {
         self.correct == self.episodes
-            && u64::from(self.candidate) * 10 <= u64::from(self.tournament) * 7
+            && u64::from(self.candidate) * 10 <= u64::from(self.pruned_tournament) * 7
     }
 }
 
@@ -201,6 +203,12 @@ pub fn run_probe(seeds: std::ops::RangeInclusive<u64>) -> Result<ProbeReport, bs
         let n = u32::try_from(first.decisions.len()).unwrap_or(u32::MAX);
         out.episodes += 1;
         out.tournament += n.saturating_sub(1);
+        let open = first
+            .decisions
+            .iter()
+            .filter(|d| d.status == Status::Contested)
+            .count();
+        out.pruned_tournament += u32::try_from(open.saturating_sub(1)).unwrap_or(u32::MAX);
         for (i, a) in first.decisions.iter().enumerate() {
             for (j, b) in first.decisions.iter().enumerate().skip(i + 1) {
                 let ordered = first.constraints.iter().any(|c| {

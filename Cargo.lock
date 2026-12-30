@@ -245,6 +245,7 @@ dependencies = [
  "bs-edit",
  "bs-engine",
  "bs-kernel",
+ "bs-order",
  "bs-source",
  "bs-status",
  "serde",

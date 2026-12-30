@@ -97,6 +97,7 @@ function timeline(): string {
   };
   const settle = view.reading.settle.map((s) => `<fieldset class="settle"><legend><b>${h(s.topic)}</b>: which came later?</legend>
       ${choice(s.first, s.second)}${choice(s.second, s.first)}
+      <button class="apart" data-apart="${s.second}">Both stand: they are separate matters</button>
       <p class="quiet">${s.remaining === 1 ? 'One answer settles this.' : `${s.remaining} answers settle this.`} Undo takes an answer back.</p></fieldset>`).join('');
   return `${settle ? `<section aria-labelledby="s"><h2 id="s">Settle it</h2>${settle}</section>` : ''}${questions.length ? `<section class="questions" aria-labelledby="q"><h2 id="q">Check</h2><ul>${questions.map((q, i) =>
       `<li><button data-question="${i}">${h(q.text)}</button></li>`).join('')}</ul></section>` : ''}
@@ -239,13 +240,16 @@ function shut(): void {
 app.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLElement>('button');
   if (!button) return;
-  const { line, decision, question, later, earlier, pane: next, do: verb } = button.dataset;
+  const { line, decision, question, later, earlier, apart, pane: next, do: verb } = button.dataset;
   const menu = button.closest<HTMLDetailsElement>('.menu');
   if (menu) {
     menu.open = false;
     menu.querySelector('summary')?.focus();
   }
-  if (later && earlier) {
+  if (apart) {
+    const d = view.analysis.decisions[Number(apart)];
+    if (d) command({ type: 'topic', id: d.id, topic: `${d.topic.slice(0, 30)} (other)` }, 'Kept both, as separate matters. Undo takes it back.');
+  } else if (later && earlier) {
     const after = view.analysis.decisions[Number(later)];
     const before = view.analysis.decisions[Number(earlier)];
     if (after && before && command({ type: 'pin', before: before.id, after: after.id }, 'Recorded as your answer. Undo takes it back.')) {

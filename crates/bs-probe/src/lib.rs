@@ -41,6 +41,10 @@ pub fn probe(a: &Analysis) -> Vec<Probe> {
             .map(|x| x.id)
             .collect();
         seen = Some(d.topic.as_str());
+        // Above the exact bound no answer can make anything certain, so asking would never end.
+        if a.decisions.iter().filter(|x| x.topic == d.topic).count() > bs_order::EXACT_LIMIT {
+            continue;
+        }
         if let [first, second, ..] = open.as_slice() {
             out.push(Probe {
                 topic: d.topic.clone(),
@@ -91,6 +95,13 @@ mod tests {
                 .count(),
             1
         );
+    }
+    #[test]
+    fn oversized_topics_are_not_asked() {
+        let text: String = (0..13)
+            .map(|i| format!("[q] decided option{i}\n"))
+            .collect();
+        assert!(probe(&analyze(&notes(&text), &[]).unwrap()).is_empty());
     }
     #[test]
     fn a_settled_desk_asks_nothing() {

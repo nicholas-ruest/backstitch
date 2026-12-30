@@ -368,3 +368,124 @@ fn edited_source_text_fails_receipt_verification_without_corrections() {
         .unwrap();
     assert!(Workspace::import(&w.export().unwrap().replace("SQS", "Kafka")).is_err());
 }
+
+// ---- second review: question answering and timestamps ----
+
+/// Mirrors bs-probe: ask about the first two contested decisions of a topic and pin the
+/// truthful answer. Returns the final analysis and the number of questions, or None on a loop.
+fn settle(sources: &[Source], truth: impl Fn(&str) -> usize) -> Option<(Analysis, usize)> {
+    let mut log = Vec::new();
+    for asked in 0..40 {
+        let a = analyze(sources, &log).unwrap();
+        let open: Vec<&Decision> = a
+            .decisions
+            .iter()
+            .filter(|d| d.status == Status::Contested)
+            .collect();
+        let [x, y, ..] = open.as_slice() else {
+            return Some((a.clone(), asked));
+        };
+        let (before, after) = if truth(&x.text) < truth(&y.text) {
+            (x.id, y.id)
+        } else {
+            (y.id, x.id)
+        };
+        log.push(Command::Pin { before, after });
+    }
+    None
+}
+
+#[test]
+fn truthful_answers_settle_every_true_order_across_sources_and_recaps() {
+    let names = ["kestrel", "osprey", "heron", "plover"];
+    let line = |n: &str| format!("[host] decided {n}");
+    let s = [
+        src(
+            "eng",
+            Kind::Chat,
+            &format!("Ana: {}\nAna: {}", line(names[0]), line(names[1])),
+        ),
+        src(
+            "ops",
+            Kind::Chat,
+            &format!("Bo: {}\nBo: {}", line(names[2]), line(names[3])),
+        ),
+        src(
+            "recap",
+            Kind::Notes,
+            &format!("- {}\n- {}", line(names[3]), line(names[0])),
+        ),
+    ];
+    let mut tried = 0;
+    for code in 0..256usize {
+        let order: Vec<usize> = (0..4).map(|i| (code >> (2 * i)) & 3).collect();
+        let rank = |n: usize| order.iter().position(|&o| o == n);
+        // Keep permutations that agree with the order each chat already shows.
+        if (0..4).any(|n| rank(n).is_none()) || rank(0) > rank(1) || rank(2) > rank(3) {
+            continue;
+        }
+        tried += 1;
+        let truth = |t: &str| rank(names.iter().position(|n| t.contains(n)).unwrap()).unwrap();
+        let (a, asked) = settle(&s, truth).expect("loop");
+        let now = current(&a);
+        assert_eq!(now.len(), 1, "{order:?}");
+        assert!(
+            now[0].text.contains(names[order[3]]),
+            "{order:?}: {:#?}",
+            a.decisions
+        );
+        assert!(asked <= 3, "{order:?}: {asked}");
+    }
+    assert_eq!(tried, 6);
+}
+
+#[test]
+#[ignore = "defect: above 12 decisions pins are never applied, so bs-probe repeats one question forever"]
+fn a_thirteen_decision_thread_can_still_be_settled() {
+    let text: String = (0..13)
+        .map(|i| format!("- [host] decided vendor{i}\n"))
+        .collect();
+    let truth = |t: &str| t.rsplit("vendor").next().unwrap().parse().unwrap();
+    assert!(
+        settle(&[src("notes", Kind::Notes, &text)], truth).is_some(),
+        "same question repeats"
+    );
+}
+
+#[test]
+#[ignore = "defect: offset stamps are moved to UTC and then compared with unzoned local stamps"]
+fn offset_and_local_stamps_are_not_ordered_against_each_other() {
+    // Both written in Tokyo: the chat (10:00) is two hours after the minutes (08:00).
+    let a = analyze(
+        &[
+            src(
+                "chat",
+                Kind::Chat,
+                "2026-03-02T10:00:00+09:00 Ana: decided the vendor is Initech",
+            ),
+            src(
+                "minutes",
+                Kind::Notes,
+                "2026-03-02 08:00 Decided the vendor is Globex",
+            ),
+        ],
+        &[],
+    )
+    .unwrap();
+    not_current(&a, "Globex");
+}
+
+#[test]
+#[ignore = "defect: space-separated offsets and minute-precision RFC 3339 are not read"]
+fn common_timestamp_spellings_are_read() {
+    let a = run(
+        Kind::Chat,
+        "2026-03-02 10:00:00+02:00 Ana: decided alpha\n2026-03-02T11:00Z Bo: decided bravo",
+    );
+    for p in &a.passages {
+        assert!(
+            p.at.is_some_and(|t| t % 1440 != 0) && p.speaker.is_some(),
+            "{p:?}"
+        );
+    }
+}
