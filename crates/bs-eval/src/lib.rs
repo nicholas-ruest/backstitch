@@ -83,6 +83,7 @@ pub fn episode(seed: u64) -> Episode {
     Episode {
         sources,
         latest: chain[chain.len() - 1],
+        chain,
     }
 }
 

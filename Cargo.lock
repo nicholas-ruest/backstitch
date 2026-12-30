@@ -146,6 +146,7 @@ version = "0.1.0"
 dependencies = [
  "bs-edit",
  "bs-engine",
+ "bs-evidence",
  "bs-kernel",
  "bs-probe",
  "bs-source",
