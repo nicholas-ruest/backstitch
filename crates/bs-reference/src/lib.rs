@@ -36,7 +36,10 @@ fn matches(claims: &[Claim], topics: &[String], from: usize, phrase: &str) -> Ve
         .filter(|&i| i != from)
         .filter(|&i| {
             // A claim that itself rejects the phrase is not the record of choosing it.
-            let rejects = claims[i].replaces.as_ref().is_some_and(|r| content_words(r) == wanted);
+            let rejects = claims[i].replaces.as_ref().is_some_and(|r| {
+                let r = content_words(r);
+                !r.is_empty() && r.iter().all(|w| wanted.contains(w))
+            });
             let have = content_words(&claims[i].text);
             !rejects && (wanted.iter().all(|w| have.contains(w)) || wanted.iter().any(|w| *w == topics[i]))
         })

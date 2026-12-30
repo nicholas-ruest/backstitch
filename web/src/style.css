@@ -22,7 +22,7 @@ input, select, textarea { width: 100%; min-height: 36px; padding: .35rem .5rem; 
 header { display: flex; align-items: center; gap: 1rem; padding: .6rem 1.25rem; border-bottom: 1px solid var(--rule); }
 header h1 { display: flex; align-items: center; gap: .5rem; font: 600 var(--s3)/1 var(--serif); }
 header p { color: var(--soft); margin-right: auto; } header em { color: var(--thread); }
-nav { display: flex; flex-wrap: wrap; gap: .35rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .file input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 .notice { padding: 0 1.25rem; font-size: var(--s0); } .notice:not(:empty) { padding-block: .4rem; border-bottom: 1px solid var(--rule); background: var(--wash); }
 .notice.error, .error { color: var(--thread); font-weight: 600; } .notice.done { color: var(--ok); }
@@ -86,8 +86,8 @@ footer { padding: .4rem 1.25rem; border-top: 1px solid var(--rule); font-size: v
 @media (max-width: 899px) {
   header { flex-wrap: wrap; gap: .5rem; padding: .6rem .75rem; }
   header p { display: none; }
-  nav { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
-  nav button, .file { min-height: 44px; justify-content: center; padding: 0 .25rem; }
+  .actions { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .actions button, .file { min-height: 44px; justify-content: center; padding: 0 .25rem; }
   .tabs { display: grid; grid-template-columns: 1fr 1fr; position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); }
   .tabs button { justify-content: center; min-height: 46px; border: 0; border-radius: 0; border-bottom: 3px solid transparent; }
   .tabs button[aria-pressed='true'] { border-bottom-color: var(--thread); font-weight: 600; }

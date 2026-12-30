@@ -78,7 +78,7 @@ test('rejects bad input without changing the accepted desk', async ({ page }) =>
 });
 
 test('survives a reload, restores a saved copy, and recovers from corrupt storage', async ({ page }) => {
-  await page.getByRole('button', { name: /semantic reranking/ }).click();
+  await page.getByRole('button', { name: /semantic reranking/ }).first().click();
   await page.getByText('Correct the reading').click();
   await page.getByRole('button', { name: 'This is not a decision' }).click();
   await closeSheet(page);

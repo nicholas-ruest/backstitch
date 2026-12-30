@@ -155,7 +155,7 @@ function render(): void {
   app.innerHTML = `<a class="skip" href="#main">Skip to the transcript</a>
   <header><h1><img src="./mark.svg" alt="" width="24" height="24" /> Backstitch</h1>
     <p>Decisions, traced to the line that made them.${sample ? ' <em>Invented sample.</em>' : ''}</p>
-    <nav aria-label="Desk actions">
+    <nav class="actions" aria-label="Desk actions">
       <button data-do="undo" ${view.corrections ? '' : 'disabled'}>Undo</button>
       <button data-do="redo" ${view.redoable ? '' : 'disabled'}>Redo</button>
       <button data-do="add">Add</button>
@@ -165,9 +165,9 @@ function render(): void {
       <button data-do="clear" ${view.sources.length ? '' : 'disabled'}>Clear</button>
     </nav></header>
   <p class="notice ${notice?.tone ?? ''}" role="status">${h(notice?.text ?? '')}</p>
-  <div class="tabs" role="group" aria-label="Show">
+  <nav class="tabs" aria-label="Show">
     <button data-pane="transcript" aria-pressed="${pane === 'transcript'}">Transcript</button>
-    <button data-pane="timeline" aria-pressed="${pane === 'timeline'}">Timeline${view.reading.questions.length ? ` · ${view.reading.questions.length} to settle` : ''}</button></div>
+    <button data-pane="timeline" aria-pressed="${pane === 'timeline'}">Timeline${view.reading.questions.length ? ` · ${view.reading.questions.length} to settle` : ''}</button></nav>
   <main data-pane-current="${pane}">
     <div class="reading" id="main" tabindex="-1">${transcript()}</div>
     <div class="rail">${timeline()}${supplyForm()}</div>
@@ -198,7 +198,12 @@ function select(id: Id): void {
   sheetOpen = true;
   notice = null;
   render();
-  if (narrow()) document.querySelector<HTMLElement>('.detail .close')?.focus();
+  if (narrow()) {
+    // Keep the chosen line visible above the sheet.
+    document.querySelector(`[data-line="${key(id)}"]`)?.scrollIntoView({ block: 'start' });
+    window.scrollBy(0, -60);
+    document.querySelector<HTMLElement>('.detail .close')?.focus({ preventScroll: true });
+  }
 }
 
 function download(name: string, text: string, type: string): void {
@@ -294,9 +299,11 @@ app.addEventListener('change', async (event) => {
   }
   const text = await file.text();
   if (input.hasAttribute('data-restore')) {
-    act(() => session.restore(text), 'Desk restored and receipts verified.');
-    selected = view.analysis.decisions[0]?.id ?? null;
-    render();
+    if (act(() => session.restore(text), 'Desk restored and receipts verified.')) {
+      selected = opening();
+      render();
+    }
+    input.value = '';
   } else if (input.id === 'file') {
     const form = input.form as HTMLFormElement;
     (form.elements.namedItem('name') as HTMLInputElement).value = file.name.slice(0, 60);

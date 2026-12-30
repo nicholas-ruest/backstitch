@@ -10,6 +10,11 @@
         "after": 1,
         "before": 0,
         "reason": "timestamp"
+      },
+      {
+        "after": 1,
+        "before": 0,
+        "reason": "replacement"
       }
     ],
     "decisions": [
@@ -73,14 +78,6 @@
           "source": 0
         },
         "kind": "missing",
-        "phrase": "sqlite after the budget"
-      },
-      {
-        "at": {
-          "line": 2,
-          "source": 0
-        },
-        "kind": "missing",
         "phrase": "budget"
       }
     ],
@@ -106,7 +103,7 @@
     ]
   },
   "corrections": 0,
-  "handoff": "# Decision handoff\n\n## Current decisions\n\n- **db**: switch to postgres instead of sqlite after the budget decision (sample line 2)\n\n## Needs confirmation\n\n- S1:L2 refers to \"sqlite after the budget\", which no source records.\n- S1:L2 refers to \"budget\", which no source records.\n\n## History\n\n1. db [superseded]: decided sqlite (sample line 1)\n2. db [current]: switch to postgres instead of sqlite after the budget decision (sample line 2)\n",
+  "handoff": "# Decision handoff\n\n## Current decisions\n\n- **db**: switch to postgres instead of sqlite after the budget decision (sample line 2)\n\n## Needs confirmation\n\n- S1:L2 refers to \"budget\", which no source records.\n\n## History\n\n1. db [superseded]: decided sqlite (sample line 1)\n2. db [current]: switch to postgres instead of sqlite after the budget decision (sample line 2)\n",
   "reading": {
     "margins": [
       {
@@ -131,11 +128,6 @@
     "questions": [
       {
         "decision": 1,
-        "missing": "sqlite after the budget",
-        "text": "“switch to postgres instead of sqlite after the budget decision” mentions “sqlite after the budget”, but no source records that decision."
-      },
-      {
-        "decision": 1,
         "missing": "budget",
         "text": "“switch to postgres instead of sqlite after the budget decision” mentions “budget”, but no source records that decision."
       }
@@ -152,7 +144,7 @@
           {
             "certain": true,
             "decision": 1,
-            "link": "later by timestamp"
+            "link": "replaces the one above"
           }
         ],
         "topic": "db"

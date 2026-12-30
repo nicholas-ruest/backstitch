@@ -1,10 +1,8 @@
-# Slot 1 live status — Backstitch (2026-12-29)
+# Backstitch build status (2026-12-29)
 
-- [x] Preflight: ledger/memory, radar and frontier scout read. Core Memory MCP failed to connect (not consulted).
-- [x] Concept: recover missing/misordered decisions from meeting handoffs, source-linked and editable.
-- [x] Dependency probe: ruvector-dag 2.3.0, rvf-crypto 0.3.1, lol_html 3.0.3 compile to wasm32.
-- [!] Same-week frontier mechanism: two extended searches found none that qualifies. Publication gate at risk.
-- [ ] Rust crates
-- [ ] Frontend
-- [ ] Independent review + tests
-- [ ] Validation / browser evidence
+- [x] 23 Rust crates, 44 Rust tests passing
+- [x] Reading workspace (transcript, margin notes, timeline, reversible edits); 12 browser journeys pass on desktop and mobile
+- [x] Desktop and mobile screenshots inspected; defects found and fixed
+- [!] Held-out benchmark gate FAILED: 371/500 vs 359/500 baseline (needs +10 points). Run 1 also failed (97/500).
+- [!] No qualifying same-week frontier method; qualifying integrations 1/3 enterprise, 2/3 Ruvnet
+- [ ] Independent review, docs, CI, Pages deployment, public verification

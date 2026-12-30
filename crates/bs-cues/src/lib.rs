@@ -33,7 +33,8 @@ fn phrase_after<'a>(lower: &'a str, markers: &[&str]) -> Option<&'a str> {
     markers.iter().find_map(|m| {
         let at = lower.find(m)? + m.len();
         let tail = &lower[at..];
-        let end = tail.find([',', '.', ';', '!', '?', '(']).unwrap_or(tail.len());
+        let clause = tail.find([',', '.', ';', '!', '?', '(']).unwrap_or(tail.len());
+        let end = [" after ", " given ", " because ", " based on ", " per ", " following "].iter().filter_map(|c| tail[..clause].find(c)).min().unwrap_or(clause);
         let phrase = tail[..end].split(" decision").next().unwrap_or("").trim();
         (!phrase.is_empty()).then_some(phrase)
     })
@@ -88,6 +89,11 @@ mod tests {
         assert_eq!((c.act, c.tag.as_deref()), (Act::Revise, Some("db")));
         assert_eq!(c.replaces.as_deref(), Some("sqlite"));
         assert_eq!(c.relies_on.as_deref(), Some("hosting"));
+    }
+    #[test]
+    fn phrases_stop_at_the_next_clause() {
+        let c = detect(&u("Switch to postgres instead of sqlite after the budget decision")).unwrap();
+        assert_eq!((c.replaces.as_deref(), c.relies_on.as_deref()), (Some("sqlite"), Some("budget")));
     }
     #[test]
     fn ignores_questions_proposals_and_negations() {
