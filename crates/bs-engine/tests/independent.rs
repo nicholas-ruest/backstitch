@@ -1,5 +1,5 @@
 //! Black-box tests of the safety promise, written independently of the unit tests.
-//! An ignored test is a known defect: run with `-- --ignored` to reproduce it.
+//! An ignored test is a known limit: run with `-- --ignored` to reproduce it.
 use bs_edit::Command;
 use bs_engine::{analyze, Analysis, Decision};
 use bs_gaps::Finding;
@@ -200,7 +200,6 @@ fn a_user_pin_overrides_the_reading() {
 // ---- attempts to break the safety promise ----
 
 #[test]
-#[ignore = "\"not\" is a stop word, so the negation merges into the original"]
 fn negated_restatement_is_not_merged_into_the_original() {
     let a = run(
         Kind::Chat,
@@ -211,7 +210,6 @@ fn negated_restatement_is_not_merged_into_the_original() {
 }
 
 #[test]
-#[ignore = "one-character words are dropped, so 3 and 5 replicas merge"]
 fn single_character_values_keep_decisions_apart() {
     let a = run(
         Kind::Chat,
@@ -222,7 +220,6 @@ fn single_character_values_keep_decisions_apart() {
 }
 
 #[test]
-#[ignore = "merge compares first sentences only"]
 fn a_shared_first_sentence_does_not_hide_the_change() {
     let a = run(
         Kind::Chat,
@@ -232,7 +229,6 @@ fn a_shared_first_sentence_does_not_hide_the_change() {
 }
 
 #[test]
-#[ignore = "cancelled object is dropped from the merge key"]
 fn dismissing_one_cancellation_keeps_the_other() {
     let s = [src(
         "c",
@@ -244,7 +240,6 @@ fn dismissing_one_cancellation_keeps_the_other() {
 }
 
 #[test]
-#[ignore = "\"Final:\" is parsed as a speaker name"]
 fn a_line_labelled_final_is_not_lost() {
     let a = run(
         Kind::Chat,
@@ -254,21 +249,19 @@ fn a_line_labelled_final_is_not_lost() {
 }
 
 #[test]
-#[ignore = "replacement edge attaches to the later reaffirmation and outweighs arrival order"]
 fn going_back_to_an_old_choice_demotes_the_newer_one() {
     let a = run(Kind::Chat, "Ana: decided the storage engine is SQLite\nBo: going with Postgres instead of SQLite\nAna: decided, SQLite remains the storage engine");
     not_current(&a, "going with Postgres");
 }
 
 #[test]
-#[ignore = "no cue for \"go back to\""]
 fn a_plainly_worded_reversal_is_noticed() {
     let a = run(Kind::Chat, "Ana: decided the release day is Tuesday\nBo: let's go back to Thursday for the release day");
     not_current(&a, "Tuesday");
 }
 
 #[test]
-#[ignore = "unlinked wording splits the topic, both current"]
+#[ignore = "known limit: rewording with no shared word makes a second topic; the reader is asked what it replaces"]
 fn a_reversal_without_shared_words_is_not_two_current_decisions() {
     let a = run(
         Kind::Chat,
@@ -278,21 +271,18 @@ fn a_reversal_without_shared_words_is_not_two_current_decisions() {
 }
 
 #[test]
-#[ignore = "\"not approved\" matches the \"approved\" cue"]
 fn a_rejection_is_not_an_approval() {
     let a = run(Kind::Chat, "Ana: decided the search backend is Meilisearch\nBo: the search backend Algolia was not approved");
     assert_eq!(a.decisions.len(), 1, "{:#?}", a.decisions);
 }
 
 #[test]
-#[ignore = "clock-only timestamp outweighs arrival order"]
 fn a_clock_that_wraps_past_midnight_does_not_reverse_the_chat() {
     let a = run(Kind::Chat, "23:50 Ana: decided the cutover region is Frankfurt\n00:10 Bo: decided the cutover region is Dublin");
     not_current(&a, "Frankfurt");
 }
 
 #[test]
-#[ignore = "clock-only times compared across files"]
 fn clock_times_from_separate_undated_files_are_not_compared() {
     let a = analyze(
         &[
@@ -314,7 +304,6 @@ fn clock_times_from_separate_undated_files_are_not_compared() {
 }
 
 #[test]
-#[ignore = "date-only is treated as 00:00"]
 fn a_date_without_a_time_is_not_treated_as_midnight() {
     let a = analyze(
         &[
@@ -336,7 +325,6 @@ fn a_date_without_a_time_is_not_treated_as_midnight() {
 }
 
 #[test]
-#[ignore = "later reaffirmation merges into the old mention"]
 fn a_later_reaffirmation_in_another_file_is_not_absorbed() {
     let a = analyze(
         &[
@@ -350,7 +338,6 @@ fn a_later_reaffirmation_in_another_file_is_not_absorbed() {
 }
 
 #[test]
-#[ignore = "multi-word topic never matches the phrase"]
 fn supplying_a_two_word_missing_decision_clears_the_question() {
     let s = [src(
         "n",
@@ -375,7 +362,6 @@ fn supplying_a_two_word_missing_decision_clears_the_question() {
 }
 
 #[test]
-#[ignore = "no receipt covers sources when the log is empty"]
 fn edited_source_text_fails_receipt_verification_without_corrections() {
     let mut w = Workspace::default();
     w.add_source(src("a", Kind::Chat, "Priya: decided the queue is SQS"))

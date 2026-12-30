@@ -111,6 +111,17 @@ pub fn collect(
     }
     for r in refs {
         if let Some(to) = r.to {
+            // In a source that keeps arrival order, a later line is a return to the old choice,
+            // not the record that was replaced.
+            let (a, b) = (claims[to].id, claims[r.from].id);
+            let kept = src
+                .sequential
+                .get(usize::from(a.source))
+                .copied()
+                .unwrap_or(false);
+            if a.source == b.source && a.line > b.line && kept {
+                continue;
+            }
             push(
                 to,
                 r.from,

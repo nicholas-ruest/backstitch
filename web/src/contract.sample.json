@@ -9,11 +9,6 @@
       {
         "after": 1,
         "before": 0,
-        "reason": "timestamp"
-      },
-      {
-        "after": 1,
-        "before": 0,
         "reason": "replacement"
       }
     ],
@@ -152,7 +147,7 @@
     ]
   },
   "redoable": 0,
-  "saved": "{\n  \"schema\": \"backstitch/1\",\n  \"sources\": [\n    {\n      \"name\": \"sample\",\n      \"kind\": \"chat\",\n      \"content\": \"10:00 Ana: [db] decided sqlite\\n11:00 Ben: [db] switch to postgres instead of sqlite after the budget decision\"\n    }\n  ],\n  \"log\": [],\n  \"receipts\": []\n}",
+  "saved": "{\n  \"schema\": \"backstitch/1\",\n  \"sources\": [\n    {\n      \"name\": \"sample\",\n      \"kind\": \"chat\",\n      \"content\": \"10:00 Ana: [db] decided sqlite\\n11:00 Ben: [db] switch to postgres instead of sqlite after the budget decision\"\n    }\n  ],\n  \"log\": [],\n  \"receipts\": [\n    {\n      \"event\": \"sources 8a9de7fc5c2ea3d4ee74f5105fb8031d04e020b7e2c1f11a77e18815b4d5cf38\",\n      \"hash\": \"c509bab61cc77cf9b7de0a4569fab704adeec651ea63526a9f16e3a2cccd615c\"\n    }\n  ]\n}",
   "sources": [
     {
       "content": "10:00 Ana: [db] decided sqlite\n11:00 Ben: [db] switch to postgres instead of sqlite after the budget decision",

@@ -14,6 +14,9 @@ fn key(c: &Claim, text: &str) -> BTreeSet<String> {
         "moving",
         "move",
         "are",
+        "cancel",
+        "scrap",
+        "revert",
     ];
     let mut drop: BTreeSet<String> = FILLER.iter().map(|s| (*s).to_string()).collect();
     for p in [&c.replaces, &c.relies_on].into_iter().flatten() {
