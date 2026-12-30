@@ -1,0 +1,2 @@
+ProbeReport { episodes: 500, candidate: 121, tournament: 987, unordered_pairs: 482, correct: 500 } passes=true
+exit=0

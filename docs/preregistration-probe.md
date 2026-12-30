@@ -8,3 +8,6 @@ Method: adaptation of the probe-and-prune loop in Colaco et al., "Farsight" (arX
 - Data: `bs-eval` synthetic episodes, seeds 30_001..=30_500, not used for anything before. Development uses seeds 1..=200.
 - Threshold: at least 30% fewer total questions than the strongest baseline, AND the settled decision equals the truth in 100% of episodes. Run once on the evaluation seeds.
 - Non-claims: synthetic data by the same builder; max-finding among undominated candidates is classical. The claim is only about this adaptation.
+
+## Result (run once; one earlier attempt stopped at compile time and produced no result)
+`ProbeReport { episodes: 500, candidate: 121, tournament: 987, unordered_pairs: 482, correct: 500 } passes=true`
