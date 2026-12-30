@@ -1,0 +1,15 @@
+[package]
+name = "bs-status"
+description = "Current and superseded projection"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+bs-kernel = { path = "../bs-kernel" }
+bs-order = { path = "../bs-order" }
+
+[lints]
+workspace = true

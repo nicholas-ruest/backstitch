@@ -1,0 +1,27 @@
+[package]
+name = "bs-engine"
+description = "Deterministic analysis pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+bs-kernel = { path = "../bs-kernel" }
+bs-source = { path = "../bs-source" }
+bs-ingest-text = { path = "../bs-ingest-text" }
+bs-ingest-vtt = { path = "../bs-ingest-vtt" }
+bs-ingest-html = { path = "../bs-ingest-html" }
+bs-cues = { path = "../bs-cues" }
+bs-topics = { path = "../bs-topics" }
+bs-reference = { path = "../bs-reference" }
+bs-evidence = { path = "../bs-evidence" }
+bs-order = { path = "../bs-order" }
+bs-graph = { path = "../bs-graph" }
+bs-status = { path = "../bs-status" }
+bs-gaps = { path = "../bs-gaps" }
+bs-edit = { path = "../bs-edit" }
+
+[lints]
+workspace = true

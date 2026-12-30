@@ -1,0 +1,16 @@
+[package]
+name = "bs-graph"
+description = "Dependency graph on ruvector-dag"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+bs-kernel = { path = "../bs-kernel" }
+bs-reference = { path = "../bs-reference" }
+ruvector-dag.workspace = true
+
+[lints]
+workspace = true

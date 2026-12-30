@@ -1,0 +1,15 @@
+[package]
+name = "bs-ingest-text"
+description = "Notes and chat adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+bs-kernel = { path = "../bs-kernel" }
+bs-timeline = { path = "../bs-timeline" }
+
+[lints]
+workspace = true

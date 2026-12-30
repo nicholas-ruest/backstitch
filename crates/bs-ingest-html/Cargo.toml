@@ -1,0 +1,16 @@
+[package]
+name = "bs-ingest-html"
+description = "HTML export adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+bs-kernel = { path = "../bs-kernel" }
+bs-ingest-text = { path = "../bs-ingest-text" }
+lol_html.workspace = true
+
+[lints]
+workspace = true

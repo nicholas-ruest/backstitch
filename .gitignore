@@ -1,0 +1,7 @@
+target/
+node_modules/
+web/dist/
+web/src/wasm/
+evidence/logs/
+test-results/
+.claude-flow/
