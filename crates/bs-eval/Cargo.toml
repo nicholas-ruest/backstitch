@@ -1,0 +1,17 @@
+[package]
+name = "bs-eval"
+description = "Held-out benchmark against written-order and timestamp baselines"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+bs-kernel = { path = "../bs-kernel" }
+bs-source = { path = "../bs-source" }
+bs-engine = { path = "../bs-engine" }
+bs-status = { path = "../bs-status" }
+
+[lints]
+workspace = true

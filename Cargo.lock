@@ -102,6 +102,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bs-eval"
+version = "0.1.0"
+dependencies = [
+ "bs-engine",
+ "bs-kernel",
+ "bs-source",
+ "bs-status",
+ "serde",
+]
+
+[[package]]
 name = "bs-evidence"
 version = "0.1.0"
 dependencies = [
@@ -129,6 +140,17 @@ dependencies = [
  "bs-kernel",
  "bs-reference",
  "ruvector-dag",
+ "serde",
+]
+
+[[package]]
+name = "bs-handoff"
+version = "0.1.0"
+dependencies = [
+ "bs-engine",
+ "bs-gaps",
+ "bs-kernel",
+ "bs-status",
  "serde",
 ]
 
@@ -225,6 +247,48 @@ dependencies = [
  "bs-cues",
  "bs-kernel",
  "serde",
+]
+
+[[package]]
+name = "bs-view"
+version = "0.1.0"
+dependencies = [
+ "bs-engine",
+ "bs-evidence",
+ "bs-kernel",
+ "bs-source",
+ "bs-status",
+ "serde",
+]
+
+[[package]]
+name = "bs-wasm"
+version = "0.1.0"
+dependencies = [
+ "bs-edit",
+ "bs-engine",
+ "bs-handoff",
+ "bs-kernel",
+ "bs-source",
+ "bs-view",
+ "bs-workspace",
+ "getrandom 0.2.17",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "bs-workspace"
+version = "0.1.0"
+dependencies = [
+ "bs-edit",
+ "bs-engine",
+ "bs-kernel",
+ "bs-provenance",
+ "bs-source",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
