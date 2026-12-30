@@ -48,6 +48,10 @@ When Backstitch named a current decision it was wrong 0 of 371 times; it decline
 
 The ordering method is an exact weighted feedback-arc-set programme, O(n² 2ⁿ n), up to 12 decisions per topic. It is **not** a same-week frontier method; none was found.
 
+## Independent review
+
+A separate Claude reviewer wrote 23 black-box tests against the promise "never present a replaced decision as current". On first run **15 failed** (for example `Final:` read as a speaker name, "will" merged with "will not", clock times compared across files). Fixes followed; 22 now pass. One is a known, ignored limit: a change worded with no shared words ("we will use Postgres" then "switching to DynamoDB") forms a second topic, so both show as current and the app asks what the second replaces. **Do not treat "Current" as verified.** The held-out numbers above were unchanged by these fixes.
+
 ## Architecture
 
 ```mermaid
