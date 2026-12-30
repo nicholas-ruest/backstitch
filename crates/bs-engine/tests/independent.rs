@@ -440,7 +440,7 @@ fn truthful_answers_settle_every_true_order_across_sources_and_recaps() {
 }
 
 #[test]
-#[ignore = "defect: above 12 decisions pins are never applied, so bs-probe repeats one question forever"]
+#[ignore = "known limit: above 12 decisions a topic cannot be ordered; the app says so and no longer asks questions about it"]
 fn a_thirteen_decision_thread_can_still_be_settled() {
     let text: String = (0..13)
         .map(|i| format!("- [host] decided vendor{i}\n"))
@@ -453,7 +453,6 @@ fn a_thirteen_decision_thread_can_still_be_settled() {
 }
 
 #[test]
-#[ignore = "defect: offset stamps are moved to UTC and then compared with unzoned local stamps"]
 fn offset_and_local_stamps_are_not_ordered_against_each_other() {
     // Both written in Tokyo: the chat (10:00) is two hours after the minutes (08:00).
     let a = analyze(
@@ -476,7 +475,6 @@ fn offset_and_local_stamps_are_not_ordered_against_each_other() {
 }
 
 #[test]
-#[ignore = "defect: space-separated offsets and minute-precision RFC 3339 are not read"]
 fn common_timestamp_spellings_are_read() {
     let a = run(
         Kind::Chat,

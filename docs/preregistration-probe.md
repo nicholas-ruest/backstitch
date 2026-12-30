@@ -11,3 +11,6 @@ Method: adaptation of the probe-and-prune loop in Colaco et al., "Farsight" (arX
 
 ## Result (run once; one earlier attempt stopped at compile time and produced no result)
 `ProbeReport { episodes: 500, candidate: 121, tournament: 987, unordered_pairs: 482, correct: 500 } passes=true`
+
+## Amendment after independent review: FAILED
+The "strongest baseline" above was not the strongest. A champion tournament over only the not-yet-superseded decisions is exactly the probe. Re-run on the same seeds with that baseline (a stricter change made after seeing results): probe 121, pruned tournament 121, saving 0%. The 87.7% figure measured the engine's existing pruning, not the Farsight-derived step. The frontier gate fails.

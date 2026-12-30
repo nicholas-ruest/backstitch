@@ -39,21 +39,22 @@ Three of each are required. **Eligible: 1 enterprise, 0 Ruvnet.** `python3 -I sc
 
 ## Measured results
 
-**Questions needed to settle a decision** ([preregistration](docs/preregistration-probe.md), 500 unseen synthetic episodes, run once): threshold met.
+**Questions needed to settle a decision** ([preregistration](docs/preregistration-probe.md), 500 synthetic episodes): **threshold missed.**
 
-| | questions | settled correctly |
-|---|---|---|
-| Ask every unordered pair | 482 | not run |
-| Tournament over all decisions | 987 | 500/500 by construction |
-| Probe only what can change the answer | 121 | 500/500 |
+| | questions |
+|---|---|
+| Tournament over all decisions | 987 |
+| Ask every unordered pair | 482 |
+| Tournament over decisions not yet superseded (strongest baseline) | 121 |
+| Probe | 121 |
 
-The method adapts the probe-and-prune loop of [Farsight](https://arxiv.org/abs/2612.38503) (2026-12-23); no Farsight code is used. Choosing the latest among still-possible items is classical, so the claim is the adaptation, not a new algorithm. Truthful answers are assumed.
+The probe borrows "prune, ask, probe again" from [Farsight](https://arxiv.org/abs/2612.38503) (2026-12-23), but here that reduces to classical max-finding and saves nothing over the strongest baseline. An earlier version of this page compared it with a weaker one; an independent reviewer caught that.
 
 **Unprompted ordering accuracy** ([preregistration](docs/preregistration.md)): threshold **missed**, 371/500 against 359/500 for the handoff as written (10 points required). That claim is withdrawn.
 
 ## Independent review
 
-A separate Claude reviewer wrote 23 black-box tests against the promise "never present a replaced decision as current". On first run **15 failed** (for example `Final:` read as a speaker name, "will" merged with "will not", clock times compared across files). Fixes followed; 22 now pass. One is a known, ignored limit: a change worded with no shared words ("we will use Postgres" then "switching to DynamoDB") forms a second topic, so both show as current and the app asks what the second replaces. **Do not treat "Current" as verified.** The held-out numbers above were unchanged by these fixes.
+A separate Claude reviewer wrote black-box tests (first 23, later 27) against the promise "never present a replaced decision as current". On first run **15 failed** (for example `Final:` read as a speaker name, "will" merged with "will not", clock times compared across files). Fixes followed; 25 of 27 now pass. Two are known, ignored limits: a topic over 12 decisions cannot be ordered, and a change worded with no shared words ("we will use Postgres" then "switching to DynamoDB") forms a second topic, so both show as current and the app asks what the second replaces. **Do not treat "Current" as verified.** The reviewer also scored the concept 53/100 and judged the 24-crate split largely artificial (10 to 12 would be natural).
 
 ## Architecture
 
@@ -66,7 +67,7 @@ flowchart LR
   V --> B[TypeScript view]
 ```
 
-24 Rust crates, 11 [bounded contexts](docs/context-map.md), 25 [decision records](docs/adr). Counts: `python3 -I scripts/inventory.py`. Functional source is about 84% Rust; TypeScript only renders and relays; no handwritten JavaScript.
+24 Rust crates (judged over-split in review), 11 [bounded contexts](docs/context-map.md), 25 [decision records](docs/adr). Counts: `python3 -I scripts/inventory.py`. Functional source is about 84% Rust; TypeScript only renders and relays; no handwritten JavaScript.
 
 ## Run and verify
 
