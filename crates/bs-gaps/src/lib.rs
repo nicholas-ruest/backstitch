@@ -36,6 +36,11 @@ pub enum Finding {
         /// Other side.
         other: UtteranceId,
     },
+    /// A change that names no earlier decision and sits alone, so what it replaced is unknown.
+    Unanchored {
+        /// Line.
+        at: UtteranceId,
+    },
     /// Topic exceeds the exact solver bound.
     Oversized {
         /// Topic.

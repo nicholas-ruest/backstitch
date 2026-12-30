@@ -1,0 +1,75 @@
+name: validate-and-preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  engineering:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: rustup toolchain install stable --profile minimal -c clippy,rustfmt && rustup default stable && rustup target add wasm32-unknown-unknown
+      - run: cargo install wasm-pack --version 0.15.1 --locked && cargo install cargo-audit --version 0.22.2 --locked
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxml2-utils
+      - run: cd web && npm ci && npx playwright install --with-deps chromium
+      - name: Fixed engineering validation
+        run: |
+          mkdir -p evidence
+          set -o pipefail
+          ./scripts/validate.sh engineering 2>&1 | tee evidence/engineering.log
+      - name: Stamp the built commit
+        run: printf '{"sha":"%s"}\n' "$GITHUB_SHA" > web/dist/version.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ github.sha }}
+          path: |
+            evidence/
+            web/dist/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web/dist }
+  publication-gates:
+    name: publication gates (report only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Report eligibility
+        run: |
+          if ./scripts/validate.sh gates > gates.txt 2>&1; then verdict=ELIGIBLE; else verdict="NOT ELIGIBLE"; fi
+          { echo "## Publication: $verdict"; echo '```'; cat gates.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat gates.txt
+          echo "::warning title=Publication::$verdict"
+  deploy:
+    needs: engineering
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd web && npm ci && npx playwright install --with-deps chromium
+      - name: Check deployed SHA and journeys
+        env:
+          BACKSTITCH_URL: https://nicholas-ruest.github.io/backstitch-dream-machine-20261229/
+        run: |
+          for i in $(seq 1 20); do curl -fsS "${BACKSTITCH_URL}version.json?i=$i" | grep -q "$GITHUB_SHA" && break; sleep 10; done
+          curl -fsS "${BACKSTITCH_URL}version.json" | grep "$GITHUB_SHA"
+          cd web && npx playwright test

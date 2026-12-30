@@ -42,8 +42,10 @@ fn matches(claims: &[Claim], topics: &[String], from: usize, phrase: &str) -> Ve
             });
             let have = content_words(&claims[i].text);
             !rejects
-                && (wanted.iter().all(|w| have.contains(w))
-                    || wanted.iter().any(|w| *w == topics[i]))
+                && (wanted.iter().all(|w| have.contains(w)) || {
+                    let topic = content_words(&topics[i]);
+                    !topic.is_empty() && topic.iter().all(|w| wanted.contains(w))
+                })
         })
         .collect()
 }

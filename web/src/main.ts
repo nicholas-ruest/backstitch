@@ -132,7 +132,7 @@ function supplyForm(): string {
   const missing = view.reading.questions.map((q) => q.missing).filter((m): m is string => !!m);
   if (!missing.length) return '';
   return `<form data-form="supply" class="supply"><label for="supply">You know the ${h(missing[0] ?? '')} decision? Write it in</label>
-    <input type="hidden" name="topic" value="${h(missing[0] ?? '')}" /><input id="supply" name="text" required maxlength="280" placeholder="What was decided" /><button>Add, marked as yours</button></form>`;
+    <input type="hidden" name="topic" value="${h((missing[0] ?? '').slice(0, 40))}" /><input id="supply" name="text" required maxlength="280" placeholder="What was decided" /><button>Add, marked as yours</button></form>`;
 }
 
 function addDialog(): string {
@@ -248,6 +248,7 @@ app.addEventListener('click', (event) => {
     session = new Session();
     selected = null;
     sheetOpen = false;
+    try { localStorage.removeItem(`${STORE}.unverified`); } catch { /* storage blocked */ }
     act(() => session.view(), 'The desk is clear.');
   } else if (verb === 'export') download('backstitch-desk.json', view.saved, 'application/json');
   else if (verb === 'handoff') download('decision-handoff.md', view.handoff, 'text/markdown');
@@ -329,7 +330,8 @@ async function start(): Promise<void> {
       selected = opening();
     } catch (error) {
       loadSample();
-      notice = { tone: 'error', text: `The saved desk could not be verified, so the sample is shown. ${error instanceof Error ? error.message : ''}` };
+      try { localStorage.setItem(`${STORE}.unverified`, saved); } catch { /* nothing more to do */ }
+      notice = { tone: 'error', text: `The saved desk could not be verified, so the sample is shown and the old copy was set aside in this browser. ${error instanceof Error ? error.message : ''}` };
     }
   } else loadSample();
   render();

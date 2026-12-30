@@ -62,9 +62,14 @@ pub fn split_time(line: &str) -> (Option<i64>, &str) {
     }
 }
 
-/// Two timestamps are comparable only when both carry a date or both are clock-only.
-pub fn comparable(a: i64, b: i64) -> bool {
-    (a < 1440) == (b < 1440)
+/// Whether two times order two lines. Clock-only times say nothing across files (the day is
+/// unknown); a bare date says nothing about another time on the same day.
+pub fn comparable(a: i64, b: i64, same_source: bool) -> bool {
+    match (a < 1440, b < 1440) {
+        (true, true) => same_source,
+        (false, false) => a / 1440 != b / 1440 || (a % 1440 != 0 && b % 1440 != 0),
+        _ => false,
+    }
 }
 
 #[cfg(test)]
@@ -81,6 +86,9 @@ mod tests {
     fn rejects_impossible_values_and_mixed_scales() {
         assert_eq!(split_time("25:00 x").0, None);
         assert_eq!(split_time("2026-02-30 x").0, None);
-        assert!(!comparable(600, 30_000_000));
+        assert!(!comparable(600, 30_000_000, true));
+        assert!(!comparable(600, 660, false));
+        let day = split_time("2026-03-02 x").0.unwrap_or(0);
+        assert!(!comparable(day, day + 540, false));
     }
 }

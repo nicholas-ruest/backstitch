@@ -77,7 +77,17 @@ pub fn collect(
         for j in 0..claims.len() {
             let (a, b) = (&claims[i], &claims[j]);
             if let (Some(x), Some(y)) = (at(a), at(b)) {
-                if x < y && bs_timeline::comparable(x, y) {
+                // Within a file that keeps arrival order, a clock that runs backwards means midnight
+                // passed, so clock-only times add nothing there.
+                let same_source = a.id.source == b.id.source;
+                let clock_in_sequence = same_source
+                    && x < 1440
+                    && src
+                        .sequential
+                        .get(usize::from(a.id.source))
+                        .copied()
+                        .unwrap_or(false);
+                if x < y && !clock_in_sequence && bs_timeline::comparable(x, y, same_source) {
                     push(i, j, Reason::Timestamp);
                 }
             }

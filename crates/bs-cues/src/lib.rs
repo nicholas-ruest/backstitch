@@ -65,6 +65,17 @@ pub fn assert(u: &Utterance) -> Claim {
     })
 }
 
+/// Cue present as a whole word and not negated ("not approved", "disagreed").
+fn says(lower: &str, cue: &str) -> bool {
+    lower.match_indices(cue).any(|(at, _)| {
+        let head = &lower[..at];
+        !head.ends_with(|c: char| c.is_alphabetic())
+            && !["not ", "never ", "n't ", "yet to be "]
+                .iter()
+                .any(|n| head.ends_with(n))
+    })
+}
+
 /// Return a claim when the line commits, withdraws or replaces.
 pub fn detect(u: &Utterance) -> Option<Claim> {
     let mut body = u.text.trim();
@@ -98,6 +109,8 @@ pub fn detect(u: &Utterance) -> Option<Claim> {
         "switching from ",
         "switch from ",
         "rolled back",
+        "go back to ",
+        "going back to ",
     ];
     let decide = [
         "decided",
@@ -112,10 +125,19 @@ pub fn detect(u: &Utterance) -> Option<Claim> {
         "switch to",
         "we are using",
         "final:",
+        "sticking with",
+        "staying with",
+        "we're keeping",
+        "we are keeping",
     ];
-    let act = if revise.iter().any(|c| lower.contains(c)) {
+    let act = if revise.iter().any(|c| says(&lower, c)) {
         Act::Revise
-    } else if decide.iter().any(|c| lower.contains(c)) {
+    } else if decide.iter().any(|c| says(&lower, c))
+        || (says(&lower, "remains")
+            && !["remains open", "remains unclear", "question", "remains to"]
+                .iter()
+                .any(|p| lower.contains(p)))
+    {
         Act::Decide
     } else {
         return None;

@@ -99,16 +99,16 @@ fn extract(
     }
     let mut claims: Vec<Claim> = utterances.values().filter_map(bs_cues::detect).collect();
     // Dismissing one mention dismisses the recap of it too.
-    let gone: Vec<_> = claims
+    let gone: Vec<Claim> = claims
         .iter()
         .filter(|x| c.dismissed.contains(&x.id))
-        .map(|x| (x.tag.clone(), bs_corroborate::choice(x)))
+        .cloned()
         .collect();
     claims.retain(|x| {
         !c.dismissed.contains(&x.id)
             && !gone
                 .iter()
-                .any(|(tag, words)| *tag == x.tag && *words == bs_corroborate::choice(x))
+                .any(|g| g.tag == x.tag && bs_corroborate::restates(g, x))
     });
     for (id, topic) in &c.marked {
         if let Some(u) = utterances.get(id) {
@@ -155,9 +155,8 @@ pub fn analyze(sources: &[Source], log: &[Command]) -> Result<Analysis, Error> {
     let before = bs_topics::assign(&claims, &BTreeMap::new());
     for (id, topic) in &corrections.topics {
         if let Some(i) = claims.iter().position(|x| x.id == *id) {
-            let words = bs_corroborate::choice(&claims[i]);
             for (j, x) in claims.iter().enumerate() {
-                if before[j] == before[i] && bs_corroborate::choice(x) == words {
+                if before[j] == before[i] && bs_corroborate::restates(x, &claims[i]) {
                     overrides.entry(x.id).or_insert_with(|| topic.clone());
                 }
             }
@@ -178,7 +177,7 @@ pub fn analyze(sources: &[Source], log: &[Command]) -> Result<Analysis, Error> {
         },
         &corrections.pins,
     );
-    let groups = bs_corroborate::group(&claims, &topics);
+    let groups = bs_corroborate::group(&claims, &topics, &sequential);
     let mut owner = vec![0; claims.len()];
     for (g, members) in groups.iter().enumerate() {
         for &m in members {
@@ -268,6 +267,19 @@ pub fn analyze(sources: &[Source], log: &[Command]) -> Result<Analysis, Error> {
         for (pos, &l) in solution.order.iter().enumerate() {
             let certain = pos == 0 || solution.certain[solution.order[pos - 1]][l];
             placed.push((members[l], pos, certain));
+        }
+    }
+
+    for (g, members) in groups.iter().enumerate() {
+        let alone = gtopic.iter().filter(|t| **t == gtopic[g]).count() == 1;
+        let changes = members.iter().any(|&m| {
+            let c = &claims[m];
+            c.tag.is_none()
+                && c.replaces.is_none()
+                && (c.act == Act::Revise || c.text.to_lowercase().contains("switch"))
+        });
+        if alone && changes {
+            findings.push(bs_gaps::Finding::Unanchored { at: ids[g] });
         }
     }
 

@@ -5,7 +5,20 @@ use bs_timeline::split_time;
 fn split_speaker(text: &str) -> (Option<String>, &str) {
     // `decision:` and `[topic]` style prefixes are content, not speakers.
     const NOT_NAMES: &[&str] = &[
-        "decision", "decided", "action", "note", "todo", "update", "agreed", "reverted",
+        "decision",
+        "decided",
+        "action",
+        "note",
+        "todo",
+        "update",
+        "agreed",
+        "reverted",
+        "final",
+        "approved",
+        "confirmed",
+        "resolution",
+        "outcome",
+        "revert",
     ];
     match text.split_once(": ") {
         Some((n, rest))

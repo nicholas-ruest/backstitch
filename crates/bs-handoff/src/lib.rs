@@ -55,6 +55,9 @@ pub fn render(a: &Analysis) -> String {
                 format!("{at} relies on {relies_on}, which was later replaced.")
             }
             Finding::Circular { at, other } => format!("{at} and {other} rely on each other."),
+            Finding::Unanchored { at } => {
+                format!("{at} changes something, but does not say what it replaces.")
+            }
             Finding::Oversized { topic } => {
                 format!("{} has too many decisions to order exactly.", esc(topic))
             }

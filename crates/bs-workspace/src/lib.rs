@@ -31,6 +31,7 @@ pub struct Workspace {
 fn chain(sources: &[Source], log: &[Command]) -> Result<Vec<Link>, Error> {
     let root = registry_digest(sources);
     let mut out = Vec::new();
+    append(&root, &mut out, format!("sources {root}"));
     for c in log {
         append(
             &root,

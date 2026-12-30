@@ -166,6 +166,14 @@ pub fn reading(a: &Analysis) -> Reading {
                 decision: find(at),
                 missing: None,
             },
+            Finding::Unanchored { at } => Question {
+                text: format!(
+                    "{} changes something. Which earlier decision does it replace?",
+                    quote(at)
+                ),
+                decision: find(at),
+                missing: None,
+            },
             Finding::Oversized { topic } => Question {
                 text: format!("The {topic} thread is too long to order reliably."),
                 decision: None,
