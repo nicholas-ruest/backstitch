@@ -26,6 +26,13 @@ pub enum Command {
         /// Line.
         id: UtteranceId,
     },
+    /// The user says an ordinary line is a decision.
+    Mark {
+        /// Line.
+        id: UtteranceId,
+        /// Topic.
+        topic: String,
+    },
     /// The user supplies a decision no source records.
     Supply {
         /// Text of the decision, in the user's words.
@@ -44,6 +51,8 @@ pub struct Corrections {
     pub topics: BTreeMap<UtteranceId, String>,
     /// Lines excluded.
     pub dismissed: BTreeSet<UtteranceId>,
+    /// Lines the user marked as decisions, with topic.
+    pub marked: BTreeMap<UtteranceId, String>,
     /// `(text, topic)` supplied by the user.
     pub supplied: Vec<(String, String)>,
 }
@@ -75,7 +84,12 @@ pub fn replay(log: &[Command]) -> Result<Corrections, Error> {
                 c.topics.insert(*id, label(topic, 40)?.to_lowercase());
             }
             Command::Dismiss { id } => {
+                c.marked.remove(id);
                 c.dismissed.insert(*id);
+            }
+            Command::Mark { id, topic } => {
+                c.dismissed.remove(id);
+                c.marked.insert(*id, label(topic, 40)?.to_lowercase());
             }
             Command::Supply { text, topic } => c.supplied.push((label(text, 280)?, label(topic, 40)?.to_lowercase())),
         }

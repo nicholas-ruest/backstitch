@@ -1,6 +1,6 @@
 [package]
 name = "bs-view"
-description = "Stitch map layout"
+description = "Reading model for the browser"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,6 +10,7 @@ publish.workspace = true
 serde.workspace = true
 bs-kernel = { path = "../bs-kernel" }
 bs-engine = { path = "../bs-engine" }
+bs-gaps = { path = "../bs-gaps" }
 bs-evidence = { path = "../bs-evidence" }
 bs-status = { path = "../bs-status" }
 

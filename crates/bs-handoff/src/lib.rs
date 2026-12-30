@@ -9,7 +9,7 @@ fn esc(s: &str) -> String {
 }
 
 fn cite(d: &Decision) -> String {
-    format!("{} {}", esc(&d.source), d.id.line)
+    d.mentions.iter().map(|m| format!("{} line {}", esc(&m.source), m.id.line)).collect::<Vec<_>>().join("; ")
 }
 
 /// Render the handoff.
@@ -43,6 +43,6 @@ mod tests {
     #[test]
     fn escapes_source_markup() {
         assert_eq!(esc("<img> [x](y)"), "\\<img\\> \\[x\\](y)");
-        assert!(render(&Analysis { decisions: vec![], constraints: vec![], findings: vec![] }).contains("## History"));
+        assert!(render(&Analysis { decisions: vec![], constraints: vec![], passages: vec![], findings: vec![] }).contains("## History"));
     }
 }

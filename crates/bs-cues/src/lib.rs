@@ -39,6 +39,11 @@ fn phrase_after<'a>(lower: &'a str, markers: &[&str]) -> Option<&'a str> {
     })
 }
 
+/// A claim the user asserts for a line the rules did not pick up.
+pub fn assert(u: &Utterance) -> Claim {
+    detect(u).unwrap_or(Claim { id: u.id, act: Act::Decide, text: u.text.clone(), tag: None, replaces: None, relies_on: None })
+}
+
 /// Return a claim when the line commits, withdraws or replaces.
 pub fn detect(u: &Utterance) -> Option<Claim> {
     let mut body = u.text.trim();

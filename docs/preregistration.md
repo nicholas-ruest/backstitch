@@ -6,3 +6,12 @@
 - Primary metric: fraction of episodes whose latest decision is named correctly. An abstention counts as wrong.
 - Threshold: candidate exceeds the better baseline by at least 10.0 percentage points.
 - Guard: when the candidate asserts a current decision, it is wrong in at most 5% of asserted cases.
+
+## Result 1 (seeds 10_001..=10_500): FAILED
+Written order 360, timestamps 272, candidate 97 of 500; asserted 114, wrong 17. Cause: a decision recapped in notes and stated in chat became two claims that could not be ordered, and note order alone produced certainty.
+
+## Amendment before result 2
+Mentions of the same choice are merged (ADR-0012); note order breaks ties but no longer grants certainty (ADR-0013). Development used selection seeds only. Seeds 10_001..=10_500 are spent. Result 2 uses seeds 20_001..=20_500 with the same baselines, metric, threshold and guard.
+
+## Result 2 (seeds 20_001..=20_500)
+`Report { episodes: 500, written_order: 359, timestamp_order: 266, candidate: 371, asserted: 371, asserted_wrong: 0 } passes=false`. Recorded once. The threshold was not met, so no accuracy-improvement claim is made. The measured property is narrower: how often the candidate asserts a current decision, and how often that assertion is wrong.

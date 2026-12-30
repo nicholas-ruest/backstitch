@@ -1,5 +1,6 @@
 //! Application service: a pure function from sources and corrections to an analysis.
 use bs_cues::{Act, Claim};
+use bs_evidence::Reason;
 use bs_edit::{Command, Corrections};
 use bs_evidence::{Constraint, Sources};
 use bs_kernel::{Error, Origin, Utterance, UtteranceId, MAX_UTTERANCES};
@@ -10,6 +11,19 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Source index used for lines the user supplied.
 pub const USER_SOURCE: u16 = u16::MAX;
+
+/// One place a decision is stated.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Mention {
+    /// Line.
+    pub id: UtteranceId,
+    /// Source name.
+    pub source: String,
+    /// Speaker.
+    pub speaker: Option<String>,
+    /// Text as written there.
+    pub text: String,
+}
 
 /// A decision with its provenance and standing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,6 +44,8 @@ pub struct Decision {
     pub origin: Origin,
     /// Standing.
     pub status: Status,
+    /// Every line that states it, representative first.
+    pub mentions: Vec<Mention>,
     /// Zero-based position in the topic's reconstructed order.
     pub position: usize,
     /// True when the previous position is certain (always true at position 0).
@@ -43,6 +59,8 @@ pub struct Analysis {
     pub decisions: Vec<Decision>,
     /// Evidence, with indices into `decisions`.
     pub constraints: Vec<Constraint>,
+    /// Every parsed line, in source order, for reading.
+    pub passages: Vec<Utterance>,
     /// Problems to act on.
     pub findings: Vec<bs_gaps::Finding>,
 }
@@ -65,18 +83,27 @@ fn ingest(sources: &[Source]) -> Result<BTreeMap<UtteranceId, Utterance>, Error>
 }
 
 fn extract(utterances: &mut BTreeMap<UtteranceId, Utterance>, c: &Corrections) -> Result<Vec<Claim>, Error> {
-    for id in c.dismissed.iter().chain(c.topics.keys()).chain(c.pins.iter().flat_map(|(a, b)| [a, b])) {
+    for id in c.dismissed.iter().chain(c.topics.keys()).chain(c.marked.keys()).chain(c.pins.iter().flat_map(|(a, b)| [a, b])) {
         if id.source != USER_SOURCE && !utterances.contains_key(id) {
             return Err(Error::Unknown(format!("line {id}")));
         }
     }
     let mut claims: Vec<Claim> = utterances.values().filter_map(bs_cues::detect).filter(|x| !c.dismissed.contains(&x.id)).collect();
+    for (id, topic) in &c.marked {
+        if let Some(u) = utterances.get(id) {
+            claims.retain(|x| x.id != *id);
+            let mut claim = bs_cues::assert(u);
+            claim.tag = Some(topic.clone());
+            claims.push(claim);
+        }
+    }
+    claims.sort_by_key(|x| x.id);
     for (n, (text, topic)) in c.supplied.iter().enumerate() {
         let line = u32::try_from(n + 1).map_err(|_| Error::TooLarge("supplied".into()))?;
         let id = UtteranceId { source: USER_SOURCE, line };
         let u = Utterance { id, speaker: Some("You".into()), at: None, text: text.clone() };
         // The user's statement is a decision whether or not it uses a cue phrase.
-        let mut claim = bs_cues::detect(&u).unwrap_or(Claim { id, act: Act::Decide, text: text.clone(), tag: None, replaces: None, relies_on: None });
+        let mut claim = bs_cues::assert(&u);
         claim.tag = Some(topic.clone());
         utterances.insert(id, u);
         if !c.dismissed.contains(&id) {
@@ -97,17 +124,41 @@ pub fn analyze(sources: &[Source], log: &[Command]) -> Result<Analysis, Error> {
     let topics = bs_topics::assign(&claims, &corrections.topics);
     let refs = bs_reference::resolve(&claims, &topics);
     let sequential: Vec<bool> = sources.iter().map(|s| matches!(s.kind, Kind::Chat | Kind::Vtt)).collect();
-    let constraints = bs_evidence::collect(&claims, &refs, &Sources { utterances: &utterances, sequential: &sequential }, &corrections.pins);
-    let ids: Vec<UtteranceId> = claims.iter().map(|c| c.id).collect();
-    let mut findings = bs_gaps::missing(&refs, &ids);
+    let raw = bs_evidence::collect(&claims, &refs, &Sources { utterances: &utterances, sequential: &sequential }, &corrections.pins);
+    let groups = bs_corroborate::group(&claims, &topics);
+    let mut owner = vec![0; claims.len()];
+    for (g, members) in groups.iter().enumerate() {
+        for &m in members {
+            owner[m] = g;
+        }
+    }
+    let constraints: BTreeSet<(usize, usize, Reason)> = raw.iter().map(|c| (owner[c.before], owner[c.after], c.reason)).filter(|c| c.0 != c.1).collect();
+    // The representative is the mention whose source preserves arrival order, when one exists.
+    let lead: Vec<usize> = groups
+        .iter()
+        .map(|g| *g.iter().find(|&&m| sequential.get(usize::from(claims[m].id.source)).copied().unwrap_or(false)).unwrap_or(&g[0]))
+        .collect();
+    let gtopic: Vec<String> = groups.iter().map(|g| topics[g[0]].clone()).collect();
+    let ids: Vec<UtteranceId> = lead.iter().map(|&m| claims[m].id).collect();
+    let grefs: Vec<bs_reference::Reference> = refs.iter().map(|r| bs_reference::Reference { from: owner[r.from], to: r.to.map(|t| owner[t]), ..r.clone() }).filter(|r| r.to != Some(r.from)).collect();
+    let mut findings = bs_gaps::missing(&grefs, &ids);
+    findings.dedup();
 
-    let mut statuses = vec![Status::Contested; claims.len()];
-    let mut placed: Vec<(usize, usize, bool)> = Vec::new(); // (claim, position, certain)
-    for topic in topics.iter().cloned().collect::<BTreeSet<_>>() {
-        let members: Vec<usize> = (0..claims.len()).filter(|&i| topics[i] == topic).collect();
+    let mut statuses = vec![Status::Contested; groups.len()];
+    let mut placed: Vec<(usize, usize, bool)> = Vec::new(); // (decision, position, certain)
+    for topic in gtopic.iter().cloned().collect::<BTreeSet<_>>() {
+        let members: Vec<usize> = (0..groups.len()).filter(|&i| gtopic[i] == topic).collect();
         let local: BTreeMap<usize, usize> = members.iter().enumerate().map(|(l, &g)| (g, l)).collect();
-        let edges: Vec<(usize, usize, u32)> = constraints.iter().filter_map(|c| Some((*local.get(&c.before)?, *local.get(&c.after)?, c.reason.weight()))).collect();
-        let solution = bs_order::solve(members.len(), &edges);
+        let edges = |strong_only: bool| -> Vec<(usize, usize, u32)> {
+            constraints
+                .iter()
+                .filter(|c| !(strong_only && c.2 == Reason::NotesOrder))
+                // Strong evidence is scaled so note order can only break ties (ADR-0013).
+                .filter_map(|c| Some((*local.get(&c.0)?, *local.get(&c.1)?, if c.2 == Reason::NotesOrder { 1 } else { c.2.weight() * 1_000 })))
+                .collect()
+        };
+        let mut solution = bs_order::solve(members.len(), &edges(false));
+        solution.certain = bs_order::solve(members.len(), &edges(true)).certain;
         if !solution.exact {
             findings.push(bs_gaps::Finding::Oversized { topic: topic.clone() });
         }
@@ -125,32 +176,40 @@ pub fn analyze(sources: &[Source], log: &[Command]) -> Result<Analysis, Error> {
         }
     }
 
-    let graph = bs_graph::build(claims.len(), &refs);
+    let graph = bs_graph::build(groups.len(), &grefs);
     findings.extend(graph.cycles.iter().map(|&(a, b)| bs_gaps::Finding::Circular { at: ids[a], other: ids[b] }));
     findings.extend(bs_gaps::stale(&statuses, &ids, |i| graph.dependents(i)));
 
+    let name = |id: UtteranceId| if id.source == USER_SOURCE { "Added by you".to_string() } else { sources[usize::from(id.source)].name.clone() };
+    let mention = |m: usize| {
+        let c = &claims[m];
+        Mention { id: c.id, source: name(c.id), speaker: utterances.get(&c.id).and_then(|u| u.speaker.clone()), text: c.text.clone() }
+    };
     let decisions = placed
         .iter()
-        .map(|&(i, position, certain)| {
-            let c = &claims[i];
-            let user = c.id.source == USER_SOURCE;
+        .map(|&(g, position, certain)| {
+            let c = &claims[lead[g]];
+            let mut mentions = vec![mention(lead[g])];
+            mentions.extend(groups[g].iter().filter(|&&m| m != lead[g]).map(|&m| mention(m)));
             Decision {
                 id: c.id,
-                source: if user { "Added by you".into() } else { sources[usize::from(c.id.source)].name.clone() },
-                speaker: utterances.get(&c.id).and_then(|u| u.speaker.clone()),
+                source: name(c.id),
+                speaker: mentions[0].speaker.clone(),
                 text: c.text.clone(),
-                topic: topics[i].clone(),
-                act: c.act,
-                origin: if user { Origin::User } else { Origin::Observed },
-                status: statuses[i],
+                topic: gtopic[g].clone(),
+                act: if groups[g].iter().any(|&m| claims[m].act == Act::Revise) { Act::Revise } else { Act::Decide },
+                origin: if c.id.source == USER_SOURCE || corrections.marked.contains_key(&c.id) { Origin::User } else { Origin::Observed },
+                status: statuses[g],
+                mentions,
                 position,
                 certain,
             }
         })
         .collect();
     let remap: BTreeMap<usize, usize> = placed.iter().enumerate().map(|(n, p)| (p.0, n)).collect();
-    let constraints = constraints.into_iter().map(|c| Constraint { before: remap[&c.before], after: remap[&c.after], reason: c.reason }).collect();
-    Ok(Analysis { decisions, constraints, findings })
+    let constraints = constraints.into_iter().map(|c| Constraint { before: remap[&c.0], after: remap[&c.1], reason: c.2 }).collect();
+    let passages = utterances.into_values().collect();
+    Ok(Analysis { decisions, constraints, passages, findings })
 }
 
 #[cfg(test)]
@@ -169,7 +228,9 @@ mod tests {
     fn recovers_misordered_notes() {
         let a = analyze(&demo(), &[]).unwrap();
         let current: Vec<_> = a.decisions.iter().filter(|d| d.topic == "db" && d.status == Status::Current).collect();
-        assert!(current.iter().all(|d| d.text.contains("Postgres")));
+        assert_eq!(current.len(), 1);
+        assert!(current[0].text.contains("Postgres"));
+        assert_eq!(current[0].mentions.len(), 2);
         assert_eq!(a, analyze(&demo(), &[]).unwrap());
     }
     #[test]

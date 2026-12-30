@@ -25,6 +25,7 @@ pub struct Workspace {
     sources: Vec<Source>,
     log: Vec<Command>,
     receipts: Vec<Link>,
+    redo: Vec<Command>,
 }
 
 fn chain(sources: &[Source], log: &[Command]) -> Result<Vec<Link>, Error> {
@@ -60,6 +61,22 @@ impl Workspace {
     }
     /// Apply one correction.
     pub fn apply(&mut self, command: Command) -> Result<(), Error> {
+        self.commit(command)?;
+        self.redo.clear();
+        Ok(())
+    }
+    /// Number of undone corrections that can be reapplied.
+    pub fn redoable(&self) -> usize {
+        self.redo.len()
+    }
+    /// Reapply the most recently undone correction.
+    pub fn redo(&mut self) -> Result<(), Error> {
+        let command = self.redo.last().cloned().ok_or_else(|| Error::Rejected("nothing to redo".into()))?;
+        self.commit(command)?;
+        self.redo.pop();
+        Ok(())
+    }
+    fn commit(&mut self, command: Command) -> Result<(), Error> {
         let mut next = self.log.clone();
         next.push(command);
         analyze(&self.sources, &next)?;
@@ -73,9 +90,10 @@ impl Workspace {
             return Err(Error::Rejected("nothing to undo".into()));
         }
         let mut next = self.log.clone();
-        next.pop();
+        let undone = next.pop();
         analyze(&self.sources, &next)?;
         self.receipts = chain(&self.sources, &next)?;
+        self.redo.extend(undone);
         self.log = next;
         Ok(())
     }
@@ -102,7 +120,7 @@ impl Workspace {
             return Err(Error::Rejected("receipts do not match the correction log".into()));
         }
         analyze(&sources, &saved.log)?;
-        Ok(Self { sources, log: saved.log, receipts: saved.receipts })
+        Ok(Self { sources, log: saved.log, receipts: saved.receipts, redo: Vec::new() })
     }
 }
 
@@ -132,6 +150,9 @@ mod tests {
         assert_eq!(w.export().unwrap(), before);
         w.undo().unwrap();
         assert!(w.log().is_empty());
+        w.redo().unwrap();
+        assert_eq!(w.export().unwrap(), before);
+        w.undo().unwrap();
         assert!(w.undo().is_err());
     }
 }

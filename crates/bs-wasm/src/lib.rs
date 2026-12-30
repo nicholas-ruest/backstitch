@@ -11,8 +11,9 @@ use wasm_bindgen::prelude::*;
 struct View {
     sources: Vec<Source>,
     analysis: Analysis,
-    map: bs_view::Map,
+    reading: bs_view::Reading,
     corrections: usize,
+    redoable: usize,
     handoff: String,
     saved: String,
 }
@@ -21,7 +22,8 @@ fn view(w: &Workspace) -> Result<String, Error> {
     let analysis = w.analysis()?;
     let v = View {
         sources: w.sources().to_vec(),
-        map: bs_view::layout(&analysis),
+        reading: bs_view::reading(&analysis),
+        redoable: w.redoable(),
         handoff: bs_handoff::render(&analysis),
         corrections: w.log().len(),
         saved: w.export()?,
@@ -77,6 +79,10 @@ impl Session {
     /// Undo the newest correction.
     pub fn undo(&mut self) -> Result<String, JsError> {
         self.workspace.undo().and_then(|()| view(&self.workspace)).map_err(js)
+    }
+    /// Reapply the last undone correction.
+    pub fn redo(&mut self) -> Result<String, JsError> {
+        self.workspace.redo().and_then(|()| view(&self.workspace)).map_err(js)
     }
     /// Replace the workspace with a verified export.
     pub fn restore(&mut self, saved: &str) -> Result<String, JsError> {

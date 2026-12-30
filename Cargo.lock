@@ -65,6 +65,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "bs-corroborate"
+version = "0.1.0"
+dependencies = [
+ "bs-cues",
+ "bs-kernel",
+ "serde",
+]
+
+[[package]]
 name = "bs-cues"
 version = "0.1.0"
 dependencies = [
@@ -84,6 +93,7 @@ dependencies = [
 name = "bs-engine"
 version = "0.1.0"
 dependencies = [
+ "bs-corroborate",
  "bs-cues",
  "bs-edit",
  "bs-evidence",
@@ -255,6 +265,7 @@ version = "0.1.0"
 dependencies = [
  "bs-engine",
  "bs-evidence",
+ "bs-gaps",
  "bs-kernel",
  "bs-source",
  "bs-status",

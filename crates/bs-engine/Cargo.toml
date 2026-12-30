@@ -14,6 +14,7 @@ bs-ingest-text = { path = "../bs-ingest-text" }
 bs-ingest-vtt = { path = "../bs-ingest-vtt" }
 bs-ingest-html = { path = "../bs-ingest-html" }
 bs-cues = { path = "../bs-cues" }
+bs-corroborate = { path = "../bs-corroborate" }
 bs-topics = { path = "../bs-topics" }
 bs-reference = { path = "../bs-reference" }
 bs-evidence = { path = "../bs-evidence" }
