@@ -4,12 +4,11 @@ description = "Current and superseded projection"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
 
 [dependencies]
 serde.workspace = true
-bs-kernel = { path = "../bs-kernel" }
-bs-order = { path = "../bs-order" }
+bs-kernel = { path = "../bs-kernel", version = "0.1.0" }
+bs-order = { path = "../bs-order", version = "0.1.0" }
 
 [lints]
 workspace = true

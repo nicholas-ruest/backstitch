@@ -4,12 +4,11 @@ description = "SHA3 receipts over accepted state"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
 
 [dependencies]
 serde.workspace = true
 rvf-crypto.workspace = true
-bs-kernel = { path = "../bs-kernel" }
+bs-kernel = { path = "../bs-kernel", version = "0.1.0" }
 
 [lints]
 workspace = true

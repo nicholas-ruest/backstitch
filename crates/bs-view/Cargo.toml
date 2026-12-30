@@ -4,19 +4,18 @@ description = "Reading model for the browser"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
 
 [dependencies]
 serde.workspace = true
-bs-kernel = { path = "../bs-kernel" }
-bs-engine = { path = "../bs-engine" }
-bs-probe = { path = "../bs-probe" }
-bs-gaps = { path = "../bs-gaps" }
-bs-evidence = { path = "../bs-evidence" }
-bs-status = { path = "../bs-status" }
+bs-kernel = { path = "../bs-kernel", version = "0.1.0" }
+bs-engine = { path = "../bs-engine", version = "0.1.0" }
+bs-probe = { path = "../bs-probe", version = "0.1.0" }
+bs-gaps = { path = "../bs-gaps", version = "0.1.0" }
+bs-evidence = { path = "../bs-evidence", version = "0.1.0" }
+bs-status = { path = "../bs-status", version = "0.1.0" }
 
 [lints]
 workspace = true
 
 [dev-dependencies]
-bs-source = { path = "../bs-source" }
+bs-source = { path = "../bs-source", version = "0.1.0" }

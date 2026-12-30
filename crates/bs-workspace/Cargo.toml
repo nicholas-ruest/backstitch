@@ -4,15 +4,14 @@ description = "Versioned durable state with last-accepted preservation"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
 
 [dependencies]
 serde.workspace = true
-bs-kernel = { path = "../bs-kernel" }
-bs-source = { path = "../bs-source" }
-bs-edit = { path = "../bs-edit" }
-bs-engine = { path = "../bs-engine" }
-bs-provenance = { path = "../bs-provenance" }
+bs-kernel = { path = "../bs-kernel", version = "0.1.0" }
+bs-source = { path = "../bs-source", version = "0.1.0" }
+bs-edit = { path = "../bs-edit", version = "0.1.0" }
+bs-engine = { path = "../bs-engine", version = "0.1.0" }
+bs-provenance = { path = "../bs-provenance", version = "0.1.0" }
 serde_json.workspace = true
 
 [lints]

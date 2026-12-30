@@ -76,6 +76,26 @@ fn says(lower: &str, cue: &str) -> bool {
     })
 }
 
+/// A conditional plan, or a refusal to change, commits nothing. Abstaining leaves the earlier
+/// decision in place; a person can still mark the line by hand.
+fn conditional_or_refused(lower: &str) -> bool {
+    lower
+        .split(|c: char| !c.is_alphabetic() && c != '\'')
+        .any(|w| w == "if" || w == "unless")
+        || [
+            "not to switch",
+            "not switch",
+            "won't switch",
+            "not to replace",
+            "not replac",
+            "won't replace",
+            "not to move",
+            "not moving",
+        ]
+        .iter()
+        .any(|p| lower.contains(p))
+}
+
 /// Return a claim when the line commits, withdraws or replaces.
 pub fn detect(u: &Utterance) -> Option<Claim> {
     let mut body = u.text.trim();
@@ -97,6 +117,9 @@ pub fn detect(u: &Utterance) -> Option<Claim> {
         .iter()
         .any(|p| lower.contains(p))
     {
+        return None;
+    }
+    if conditional_or_refused(&lower) {
         return None;
     }
     let revise = [

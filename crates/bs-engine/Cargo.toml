@@ -4,25 +4,24 @@ description = "Deterministic analysis pipeline"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
 
 [dependencies]
 serde.workspace = true
-bs-kernel = { path = "../bs-kernel" }
-bs-source = { path = "../bs-source" }
-bs-ingest-text = { path = "../bs-ingest-text" }
-bs-ingest-vtt = { path = "../bs-ingest-vtt" }
-bs-ingest-html = { path = "../bs-ingest-html" }
-bs-cues = { path = "../bs-cues" }
-bs-corroborate = { path = "../bs-corroborate" }
-bs-topics = { path = "../bs-topics" }
-bs-reference = { path = "../bs-reference" }
-bs-evidence = { path = "../bs-evidence" }
-bs-order = { path = "../bs-order" }
-bs-graph = { path = "../bs-graph" }
-bs-status = { path = "../bs-status" }
-bs-gaps = { path = "../bs-gaps" }
-bs-edit = { path = "../bs-edit" }
+bs-kernel = { path = "../bs-kernel", version = "0.1.0" }
+bs-source = { path = "../bs-source", version = "0.1.0" }
+bs-ingest-text = { path = "../bs-ingest-text", version = "0.1.0" }
+bs-ingest-vtt = { path = "../bs-ingest-vtt", version = "0.1.0" }
+bs-ingest-html = { path = "../bs-ingest-html", version = "0.1.0" }
+bs-cues = { path = "../bs-cues", version = "0.1.0" }
+bs-corroborate = { path = "../bs-corroborate", version = "0.1.0" }
+bs-topics = { path = "../bs-topics", version = "0.1.0" }
+bs-reference = { path = "../bs-reference", version = "0.1.0" }
+bs-evidence = { path = "../bs-evidence", version = "0.1.0" }
+bs-order = { path = "../bs-order", version = "0.1.0" }
+bs-graph = { path = "../bs-graph", version = "0.1.0" }
+bs-status = { path = "../bs-status", version = "0.1.0" }
+bs-gaps = { path = "../bs-gaps", version = "0.1.0" }
+bs-edit = { path = "../bs-edit", version = "0.1.0" }
 
 [lints]
 workspace = true

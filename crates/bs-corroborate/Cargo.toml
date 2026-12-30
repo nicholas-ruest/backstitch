@@ -4,12 +4,11 @@ description = "Merge repeated mentions of one choice"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
 
 [dependencies]
 serde.workspace = true
-bs-kernel = { path = "../bs-kernel" }
-bs-cues = { path = "../bs-cues" }
+bs-kernel = { path = "../bs-kernel", version = "0.1.0" }
+bs-cues = { path = "../bs-cues", version = "0.1.0" }
 
 [lints]
 workspace = true

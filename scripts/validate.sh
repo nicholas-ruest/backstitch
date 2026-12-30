@@ -9,6 +9,7 @@ engineering() {
   cargo clippy --workspace --all-targets --all-features -- -D warnings
   cargo test --workspace --all-features
   cargo build --workspace --release
+  cargo package --workspace --allow-dirty
   RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
   ! grep -rnE '\bunsafe\b' crates/*/src
   cargo audit

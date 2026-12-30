@@ -4,12 +4,11 @@ description = "HTML export adapter"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
 
 [dependencies]
 serde.workspace = true
-bs-kernel = { path = "../bs-kernel" }
-bs-ingest-text = { path = "../bs-ingest-text" }
+bs-kernel = { path = "../bs-kernel", version = "0.1.0" }
+bs-ingest-text = { path = "../bs-ingest-text", version = "0.1.0" }
 lol_html.workspace = true
 
 [lints]

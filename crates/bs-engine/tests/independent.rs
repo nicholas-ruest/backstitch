@@ -41,6 +41,30 @@ fn id(source: u16, line: u32) -> UtteranceId {
 // ---- behaviour that should hold ----
 
 #[test]
+fn a_refused_or_conditional_switch_keeps_the_earlier_decision() {
+    for second in [
+        "we decided not to switch to Rabbit instead of Kafka",
+        "we won't switch to Rabbit instead of Kafka",
+        "if it fails we will switch to Rabbit instead of Kafka",
+        "we will switch to Rabbit instead of Kafka unless the test passes",
+    ] {
+        let a = run(
+            Kind::Chat,
+            &format!("Ana: decided the queue is Kafka\nBo: {second}"),
+        );
+        assert!(
+            current(&a).iter().all(|d| !d.text.contains("Rabbit")),
+            "{second}: {:#?}",
+            a.decisions
+        );
+        assert!(
+            current(&a).iter().any(|d| d.text.contains("Kafka")),
+            "{second}"
+        );
+    }
+}
+
+#[test]
 fn chat_replacement_makes_the_newer_choice_current() {
     let a = run(Kind::Chat, "Priya: we will host the dashboard on Heroku\nMarco: agreed, lunch at one\nPriya: we will host the dashboard on Fly instead of Heroku");
     not_current(&a, "on Heroku");

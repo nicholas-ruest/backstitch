@@ -4,12 +4,11 @@ description = "Dependency graph on ruvector-dag"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
 
 [dependencies]
 serde.workspace = true
-bs-kernel = { path = "../bs-kernel" }
-bs-reference = { path = "../bs-reference" }
+bs-kernel = { path = "../bs-kernel", version = "0.1.0" }
+bs-reference = { path = "../bs-reference", version = "0.1.0" }
 ruvector-dag.workspace = true
 
 [lints]
