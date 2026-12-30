@@ -31,6 +31,8 @@ pub struct Episode {
     pub sources: Vec<Source>,
     /// Name of the true latest choice.
     pub latest: &'static str,
+    /// All choices in true order.
+    pub chain: Vec<&'static str>,
 }
 
 /// Generate a chain of 2..=4 replacements. The chat drops messages and timestamps;
@@ -162,6 +164,71 @@ pub fn run(seeds: std::ops::RangeInclusive<u64>) -> Result<Report, bs_kernel::Er
             out.candidate += u32::from(*only == e.latest);
             out.asserted_wrong += u32::from(*only != e.latest);
         }
+    }
+    Ok(out)
+}
+
+/// Question counts for the probe benchmark.
+#[derive(Debug, Default, Serialize)]
+pub struct ProbeReport {
+    /// Episodes.
+    pub episodes: u32,
+    /// Questions asked by probe-and-prune.
+    pub candidate: u32,
+    /// Champion tournament over all decisions.
+    pub tournament: u32,
+    /// Every pair the evidence leaves unordered.
+    pub unordered_pairs: u32,
+    /// Episodes settled on the true latest choice.
+    pub correct: u32,
+}
+
+impl ProbeReport {
+    /// Preregistered threshold (docs/preregistration-probe.md).
+    pub fn passes(&self) -> bool {
+        self.correct == self.episodes
+            && u64::from(self.candidate) * 10 <= u64::from(self.tournament) * 7
+    }
+}
+
+/// Settle every episode by asking an oracle that knows the true chain.
+pub fn run_probe(seeds: std::ops::RangeInclusive<u64>) -> Result<ProbeReport, bs_kernel::Error> {
+    let mut out = ProbeReport::default();
+    for seed in seeds {
+        let e = episode(seed);
+        let first = analyze(&e.sources, &[])?;
+        let n = u32::try_from(first.decisions.len()).unwrap_or(u32::MAX);
+        out.episodes += 1;
+        out.tournament += n.saturating_sub(1);
+        for (i, a) in first.decisions.iter().enumerate() {
+            for (j, b) in first.decisions.iter().enumerate().skip(i + 1) {
+                let ordered = first.constraints.iter().any(|c| {
+                    c.reason != bs_evidence::Reason::NotesOrder
+                        && ((c.before == i && c.after == j) || (c.before == j && c.after == i))
+                });
+                out.unordered_pairs += u32::from(a.topic == b.topic && !ordered);
+            }
+        }
+        let truth = |d: &Decision| e.chain.iter().position(|t| chosen(&d.text) == Some(t));
+        let mut log = Vec::new();
+        let mut a = first;
+        while let Some(p) = bs_probe::probe(&a).into_iter().next() {
+            let at = |id| a.decisions.iter().find(|d| d.id == id).and_then(truth);
+            let (before, after) = if at(p.first) < at(p.second) {
+                (p.first, p.second)
+            } else {
+                (p.second, p.first)
+            };
+            log.push(bs_edit::Command::Pin { before, after });
+            out.candidate += 1;
+            a = analyze(&e.sources, &log)?;
+        }
+        let current: Vec<_> = a
+            .decisions
+            .iter()
+            .filter(|d| d.status == Status::Current)
+            .collect();
+        out.correct += u32::from(current.len() == 1 && chosen(&current[0].text) == Some(e.latest));
     }
     Ok(out)
 }

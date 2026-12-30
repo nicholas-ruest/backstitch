@@ -1,0 +1,20 @@
+[package]
+name = "bs-probe"
+description = "Ask only the questions that can change which decision is current"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+bs-kernel = { path = "../bs-kernel" }
+bs-engine = { path = "../bs-engine" }
+bs-status = { path = "../bs-status" }
+
+[dev-dependencies]
+bs-source = { path = "../bs-source" }
+bs-edit = { path = "../bs-edit" }
+
+[lints]
+workspace = true

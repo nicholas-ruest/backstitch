@@ -12,6 +12,8 @@ bs-kernel = { path = "../bs-kernel" }
 bs-source = { path = "../bs-source" }
 bs-engine = { path = "../bs-engine" }
 bs-status = { path = "../bs-status" }
+bs-probe = { path = "../bs-probe" }
+bs-edit = { path = "../bs-edit" }
 
 [lints]
 workspace = true

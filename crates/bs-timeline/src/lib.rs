@@ -1,4 +1,15 @@
 //! Timeline: parses the time prefixes handoffs actually contain. No time zones are guessed.
+//! RFC 3339 stamps with an explicit offset, as chat exports write them, are converted to UTC by
+//! AWS `aws-smithy-types`.
+use aws_smithy_types::date_time::{DateTime, Format};
+
+/// Minutes since the epoch for an RFC 3339 instant that states its offset.
+fn instant(s: &str) -> Option<i64> {
+    let t = DateTime::from_str(s, Format::DateTimeWithOffset).ok()?;
+    // Clock-only values live below one day, so instants from 1970-01-01 itself are refused.
+    let minutes = t.secs().div_euclid(60);
+    (minutes >= 1440).then_some(minutes)
+}
 
 /// Days from 1970-01-01 for a civil date (proleptic Gregorian).
 fn days(y: i64, m: i64, d: i64) -> i64 {
@@ -49,6 +60,9 @@ pub fn split_time(line: &str) -> (Option<i64>, &str) {
     }
     let (first, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
     let rest = rest.trim_start();
+    if let Some(at) = instant(first) {
+        return (Some(at), rest);
+    }
     if let Some(day) = date(first) {
         let (second, after) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
         return match clock(second) {
@@ -81,6 +95,14 @@ mod tests {
         assert_eq!(split_time("[09:00] x"), (Some(540), "x"));
         assert_eq!(split_time("1970-01-02 00:01 y"), (Some(1441), "y"));
         assert_eq!(split_time("[db] choose"), (None, "[db] choose"));
+    }
+    #[test]
+    fn offsets_are_converted_and_bad_instants_rejected() {
+        let a = split_time("2026-03-02T10:00:00+02:00 x").0;
+        assert_eq!(a, split_time("2026-03-02T08:00:00Z x").0);
+        assert!(a.is_some());
+        assert_eq!(split_time("2026-13-02T08:00:00Z x").0, None);
+        assert_eq!(split_time("2026-03-02T08:00:00 x").0, None);
     }
     #[test]
     fn rejects_impossible_values_and_mixed_scales() {
