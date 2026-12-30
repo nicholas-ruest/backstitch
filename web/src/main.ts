@@ -240,6 +240,11 @@ app.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLElement>('button');
   if (!button) return;
   const { line, decision, question, later, earlier, pane: next, do: verb } = button.dataset;
+  const menu = button.closest<HTMLDetailsElement>('.menu');
+  if (menu) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  }
   if (later && earlier) {
     const after = view.analysis.decisions[Number(later)];
     const before = view.analysis.decisions[Number(earlier)];
