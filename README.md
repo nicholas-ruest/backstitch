@@ -85,5 +85,6 @@ cd web && npm ci && npx playwright install chromium && npm run wasm && npm run b
 - Input is bounded and escaped; a rejected input changes nothing. CSP blocks third-party requests.
 - Receipts detect accidental edits. They are not signatures and prove no identity.
 - English cue rules only. They miss informal agreement; mark those lines yourself.
+- A line with "if" or "unless", or one refusing to switch, is not read as a decision. A cancellation worded without a known cue ("scratch that") is missed.
 - Decisions phrased differently in two places stay separate. Times have no zones.
 - The sample people and product are invented.
