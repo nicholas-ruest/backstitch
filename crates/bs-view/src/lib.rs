@@ -212,6 +212,7 @@ pub fn reading(a: &Analysis) -> Reading {
     Reading {
         margins,
         threads,
+        settle,
         questions,
     }
 }

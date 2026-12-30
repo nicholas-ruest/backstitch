@@ -1,0 +1,159 @@
+{
+  "analysis": {
+    "constraints": [
+      {
+        "after": 1,
+        "before": 0,
+        "reason": "arrivalorder"
+      },
+      {
+        "after": 1,
+        "before": 0,
+        "reason": "replacement"
+      }
+    ],
+    "decisions": [
+      {
+        "act": "decide",
+        "certain": true,
+        "id": {
+          "line": 1,
+          "source": 0
+        },
+        "mentions": [
+          {
+            "id": {
+              "line": 1,
+              "source": 0
+            },
+            "source": "sample",
+            "speaker": "Ana",
+            "text": "decided sqlite"
+          }
+        ],
+        "origin": "observed",
+        "position": 0,
+        "source": "sample",
+        "speaker": "Ana",
+        "status": "superseded",
+        "text": "decided sqlite",
+        "topic": "db"
+      },
+      {
+        "act": "revise",
+        "certain": true,
+        "id": {
+          "line": 2,
+          "source": 0
+        },
+        "mentions": [
+          {
+            "id": {
+              "line": 2,
+              "source": 0
+            },
+            "source": "sample",
+            "speaker": "Ben",
+            "text": "switch to postgres instead of sqlite after the budget decision"
+          }
+        ],
+        "origin": "observed",
+        "position": 1,
+        "source": "sample",
+        "speaker": "Ben",
+        "status": "current",
+        "text": "switch to postgres instead of sqlite after the budget decision",
+        "topic": "db"
+      }
+    ],
+    "findings": [
+      {
+        "at": {
+          "line": 2,
+          "source": 0
+        },
+        "kind": "missing",
+        "phrase": "budget"
+      }
+    ],
+    "passages": [
+      {
+        "at": 600,
+        "id": {
+          "line": 1,
+          "source": 0
+        },
+        "speaker": "Ana",
+        "text": "[db] decided sqlite"
+      },
+      {
+        "at": 660,
+        "id": {
+          "line": 2,
+          "source": 0
+        },
+        "speaker": "Ben",
+        "text": "[db] switch to postgres instead of sqlite after the budget decision"
+      }
+    ]
+  },
+  "corrections": 0,
+  "handoff": "# Decision handoff\n\n## Current decisions\n\n- **db**: switch to postgres instead of sqlite after the budget decision (sample line 2)\n\n## Needs confirmation\n\n- S1:L2 refers to \"budget\", which no source records.\n\n## History\n\n1. db [superseded]: decided sqlite (sample line 1)\n2. db [current]: switch to postgres instead of sqlite after the budget decision (sample line 2)\n",
+  "reading": {
+    "margins": [
+      {
+        "decision": 0,
+        "id": {
+          "line": 1,
+          "source": 0
+        },
+        "note": "Later replaced",
+        "status": "superseded"
+      },
+      {
+        "decision": 1,
+        "id": {
+          "line": 2,
+          "source": 0
+        },
+        "note": "Current db decision",
+        "status": "current"
+      }
+    ],
+    "questions": [
+      {
+        "decision": 1,
+        "missing": "budget",
+        "text": "“switch to postgres instead of sqlite after the budget decision” mentions “budget”, but no source records that decision."
+      }
+    ],
+    "settle": [],
+    "threads": [
+      {
+        "standing": "Settled",
+        "steps": [
+          {
+            "certain": true,
+            "decision": 0,
+            "link": ""
+          },
+          {
+            "certain": true,
+            "decision": 1,
+            "link": "replaces the one above"
+          }
+        ],
+        "topic": "db"
+      }
+    ]
+  },
+  "redoable": 0,
+  "saved": "{\n  \"schema\": \"backstitch/1\",\n  \"sources\": [\n    {\n      \"name\": \"sample\",\n      \"kind\": \"chat\",\n      \"content\": \"10:00 Ana: [db] decided sqlite\\n11:00 Ben: [db] switch to postgres instead of sqlite after the budget decision\"\n    }\n  ],\n  \"log\": [],\n  \"receipts\": [\n    {\n      \"event\": \"sources 8a9de7fc5c2ea3d4ee74f5105fb8031d04e020b7e2c1f11a77e18815b4d5cf38\",\n      \"hash\": \"c509bab61cc77cf9b7de0a4569fab704adeec651ea63526a9f16e3a2cccd615c\"\n    }\n  ]\n}",
+  "sources": [
+    {
+      "content": "10:00 Ana: [db] decided sqlite\n11:00 Ben: [db] switch to postgres instead of sqlite after the budget decision",
+      "kind": "chat",
+      "name": "sample"
+    }
+  ]
+}

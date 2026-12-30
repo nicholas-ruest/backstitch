@@ -14,6 +14,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 const mobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 900;
 const openTimeline = async (page: Page) => { if (mobile(page)) await page.getByRole('button', { name: /^Timeline/ }).click(); };
+const file = async (page: Page, name: string) => { await page.locator('.menu summary').click(); await page.getByRole('button', { name }).click(); };
 const closeSheet = async (page: Page) => { if (mobile(page)) await page.locator('.detail .close').click(); };
 
 test('follows a decision to its lines, corrects it, and reverses the correction', async ({ page }) => {
@@ -40,7 +41,7 @@ test('follows a decision to its lines, corrects it, and reverses the correction'
   await page.getByRole('button', { name: 'Redo' }).click();
 
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Handoff' }).click();
+  await file(page, 'Download the handoff');
   const text = await readFile(await (await downloading).path(), 'utf8');
   expect(text).toContain('# Decision handoff');
   expect(text).toContain('Meeting notes line');
@@ -64,7 +65,7 @@ test('rejects bad input without changing the accepted desk', async ({ page }) =>
   await page.locator('[data-restore]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"schema":"nope"}') });
   await expect(page.getByRole('status')).toContainText('Nothing changed.');
   expect(await page.locator('.reading').innerHTML()).toBe(before);
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await file(page, 'Add a transcript');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill('broken');
   await dialog.getByLabel('Format').selectOption('vtt');
@@ -85,10 +86,10 @@ test('survives a reload, restores a saved copy, and recovers from corrupt storag
   await page.reload();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Save copy' }).click();
+  await file(page, 'Save a copy of the desk');
   const saved = await readFile(await (await downloading).path());
   page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Clear' }).click();
+  await file(page, 'Clear the desk');
   await expect(page.getByRole('heading', { name: 'An empty desk' })).toBeVisible();
   await page.locator('[data-restore]').setInputFiles({ name: 'desk.json', mimeType: 'application/json', buffer: saved });
   await expect(page.getByRole('status')).toContainText('receipts verified');
@@ -100,8 +101,8 @@ test('survives a reload, restores a saved copy, and recovers from corrupt storag
 
 test('adds a transcript of your own to an empty desk', async ({ page }) => {
   page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Clear' }).click();
-  await page.getByRole('button', { name: 'Add a transcript' }).click();
+  await file(page, 'Clear the desk');
+  await page.getByRole('main').getByRole('button', { name: 'Add a transcript' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/^File/).setInputFiles({ name: 'call.vtt', mimeType: 'text/vtt', buffer: Buffer.from('WEBVTT\n\n00:01.000 --> 00:02.000\n<v Lee>We decided to ship Friday\n') });
   await expect(dialog.getByLabel('Format')).toHaveValue('vtt');
@@ -124,4 +125,26 @@ test('works from the keyboard, fits the screen and passes automated accessibilit
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const result = await new AxeBuilder({ page }).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
+});
+
+test('asks only what can change the answer, and the answer can be taken back', async ({ page }) => {
+  await openTimeline(page);
+  const question = page.getByRole('group', { name: /ranking.*which came later/i });
+  await expect(question).toContainText('One answer settles this.');
+  await expect(page.getByRole('group', { name: /index.*which came later/i })).toHaveCount(0);
+  await question.getByRole('button', { name: /semantic reranking/ }).click();
+  await expect(question).toHaveCount(0);
+  await expect(page.locator('.thread', { hasText: 'ranking' }).locator('h3')).toContainText('Settled');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(question).toBeVisible();
+});
+
+test('the file menu is reachable by keyboard and returns focus', async ({ page }) => {
+  const summary = page.locator('.menu summary');
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Clear the desk' })).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(summary).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Clear the desk' })).toBeHidden();
 });

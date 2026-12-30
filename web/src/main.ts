@@ -46,8 +46,11 @@ function act(operation: () => string, done: string): boolean {
 
 const command = (value: object, done: string) => act(() => session.apply(JSON.stringify(value)), done);
 
-/** Open on the decision with the most citations, so source and reading appear together. */
+/** Open on the question waiting for an answer, so its quoted source is highlighted at once. */
 function opening(): Id | null {
+  const open = view.reading.settle[0];
+  const waiting = open ? view.analysis.decisions[open.first] : undefined;
+  if (waiting) return waiting.id;
   return [...view.analysis.decisions].sort((a, b) => b.mentions.length - a.mentions.length || Number(b.status === 'current') - Number(a.status === 'current'))[0]?.id ?? null;
 }
 
@@ -86,7 +89,16 @@ function timeline(): string {
   if (!view.sources.length) return '<p class="quiet">Decisions appear here once a transcript is on the desk.</p>';
   if (!view.reading.threads.length) return '<p class="quiet">No line reads as a decision. Select one that is and mark it.</p>';
   const questions = view.reading.questions;
-  return `${questions.length ? `<section class="questions" aria-labelledby="q"><h2 id="q">To settle</h2><ul>${questions.map((q, i) =>
+  const choice = (mine: number, other: number) => {
+    const d = view.analysis.decisions[mine] as Decision;
+    const where = d.mentions[0];
+    return `<button class="choice" data-later="${mine}" data-earlier="${other}"><q>${h(d.text)}</q>
+      <small>${h(d.source)}${where ? `, line ${where.id.line}` : ''}</small></button>`;
+  };
+  const settle = view.reading.settle.map((s) => `<fieldset class="settle"><legend><b>${h(s.topic)}</b>: which came later?</legend>
+      ${choice(s.first, s.second)}${choice(s.second, s.first)}
+      <p class="quiet">${s.remaining === 1 ? 'One answer settles this.' : `${s.remaining} answers settle this.`} Undo takes an answer back.</p></fieldset>`).join('');
+  return `${settle ? `<section aria-labelledby="s"><h2 id="s">Settle it</h2>${settle}</section>` : ''}${questions.length ? `<section class="questions" aria-labelledby="q"><h2 id="q">Check</h2><ul>${questions.map((q, i) =>
       `<li><button data-question="${i}">${h(q.text)}</button></li>`).join('')}</ul></section>` : ''}
     <section aria-labelledby="t"><h2 id="t">Decision timeline</h2>${view.reading.threads.map((t) => `
       <div class="thread"><h3>${h(t.topic)} <span class="${t.standing === 'Settled' ? 'ok' : 'unsettled'}">${h(t.standing)}</span></h3>
@@ -152,22 +164,26 @@ function render(): void {
   const focus = (document.activeElement as HTMLElement | null)?.dataset;
   const scroll = [window.scrollY, document.querySelector('.reading')?.scrollTop ?? 0, document.querySelector('.rail')?.scrollTop ?? 0];
   const sample = view.sources.length === 2 && view.sources[0]?.name === SAMPLE[0].name;
+  const open = view.reading.questions.length + view.reading.settle.length;
+  const off = view.sources.length ? '' : 'disabled';
   app.innerHTML = `<a class="skip" href="#main">Skip to the transcript</a>
   <header><h1><img src="./mark.svg" alt="" width="24" height="24" /> Backstitch</h1>
     <p>Decisions, traced to the line that made them.${sample ? ' <em>Invented sample.</em>' : ''}</p>
     <nav class="actions" aria-label="Desk actions">
       <button data-do="undo" ${view.corrections ? '' : 'disabled'}>Undo</button>
       <button data-do="redo" ${view.redoable ? '' : 'disabled'}>Redo</button>
-      <button data-do="add">Add</button>
-      <label class="file">Restore<input type="file" accept=".json,application/json" data-restore /></label>
-      <button data-do="export" ${view.sources.length ? '' : 'disabled'}>Save copy</button>
-      <button data-do="handoff" ${view.sources.length ? '' : 'disabled'}>Handoff</button>
-      <button data-do="clear" ${view.sources.length ? '' : 'disabled'}>Clear</button>
+      <details class="menu"><summary>File</summary><div>
+        <button data-do="add">Add a transcript</button>
+        <label class="file">Restore a saved desk<input type="file" accept=".json,application/json" data-restore /></label>
+        <button data-do="export" ${off}>Save a copy of the desk</button>
+        <button data-do="handoff" ${off}>Download the handoff</button>
+        <button data-do="clear" ${off}>Clear the desk</button>
+      </div></details>
     </nav></header>
   <p class="notice ${notice?.tone ?? ''}" role="status">${h(notice?.text ?? '')}</p>
   <nav class="tabs" aria-label="Show">
     <button data-pane="transcript" aria-pressed="${pane === 'transcript'}">Transcript</button>
-    <button data-pane="timeline" aria-pressed="${pane === 'timeline'}">Timeline${view.reading.questions.length ? ` · ${view.reading.questions.length} to settle` : ''}</button></nav>
+    <button data-pane="timeline" aria-pressed="${pane === 'timeline'}">Timeline${open ? ` · ${open} open` : ''}</button></nav>
   <main data-pane-current="${pane}">
     <div class="reading" id="main" tabindex="-1">${transcript()}</div>
     <div class="rail">${timeline()}${supplyForm()}</div>
@@ -223,8 +239,15 @@ function shut(): void {
 app.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLElement>('button');
   if (!button) return;
-  const { line, decision, question, pane: next, do: verb } = button.dataset;
-  if (line) {
+  const { line, decision, question, later, earlier, pane: next, do: verb } = button.dataset;
+  if (later && earlier) {
+    const after = view.analysis.decisions[Number(later)];
+    const before = view.analysis.decisions[Number(earlier)];
+    if (after && before && command({ type: 'pin', before: before.id, after: after.id }, 'Recorded as your answer. Undo takes it back.')) {
+      selected = view.reading.settle.length ? opening() : after.id;
+      render();
+    }
+  } else if (line) {
     const [source, row] = line.split('-').map(Number);
     select({ source: source ?? 0, line: row ?? 0 });
   } else if (decision) {
@@ -313,8 +336,19 @@ app.addEventListener('change', async (event) => {
   }
 });
 
+document.addEventListener('click', (event) => {
+  const menu = document.querySelector<HTMLDetailsElement>('.menu');
+  if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+});
+
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
+  const menu = document.querySelector<HTMLDetailsElement>('.menu');
+  if (menu?.open) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+    return;
+  }
   if (adding) { adding = false; notice = null; render(); }
   else if (sheetOpen && narrow()) shut();
 });
@@ -335,6 +369,7 @@ async function start(): Promise<void> {
     }
   } else loadSample();
   render();
+  if (!narrow() && selected) document.querySelector(`[data-line="${key(selected)}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
 start().catch((error: unknown) => {

@@ -11,6 +11,7 @@ describe('presentation', () => {
     expect(Object.keys(view.analysis.decisions[0] ?? {}).sort()).toEqual(
       ['act', 'certain', 'id', 'mentions', 'origin', 'position', 'source', 'speaker', 'status', 'text', 'topic']);
     expect(view.reading.questions[0]?.missing).toBe('budget');
+    expect(Array.isArray(view.reading.settle)).toBe(true);
     expect(view.reading.threads[0]?.steps[1]?.link).toBeTruthy();
   });
   it('excerpts only within one source', () => {
