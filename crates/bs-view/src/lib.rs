@@ -53,6 +53,19 @@ pub struct Question {
     pub missing: Option<String>,
 }
 
+/// The next question that can change a current decision.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Settle {
+    /// Topic.
+    pub topic: String,
+    /// One candidate, as a decision index.
+    pub first: usize,
+    /// The other.
+    pub second: usize,
+    /// Answers left in this topic.
+    pub remaining: usize,
+}
+
 /// The whole reading model.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reading {
@@ -60,7 +73,9 @@ pub struct Reading {
     pub margins: Vec<Margin>,
     /// Threads.
     pub threads: Vec<Thread>,
-    /// Open questions.
+    /// Which-came-later questions, one per unsettled topic.
+    pub settle: Vec<Settle>,
+    /// Other open questions.
     pub questions: Vec<Question>,
 }
 
@@ -131,9 +146,22 @@ pub fn reading(a: &Analysis) -> Reading {
     let quote = |id: &UtteranceId| {
         find(id).map_or_else(|| id.to_string(), |i| format!("“{}”", a.decisions[i].text))
     };
+    let settle = bs_probe::probe(a)
+        .into_iter()
+        .filter_map(|p| {
+            Some(Settle {
+                first: find(&p.first)?,
+                second: find(&p.second)?,
+                topic: p.topic,
+                remaining: p.remaining,
+            })
+        })
+        .collect();
     let questions = a
         .findings
         .iter()
+        // Unordered topics are asked as settle questions instead.
+        .filter(|f| !matches!(f, Finding::Unordered { .. }))
         .map(|f| match f {
             Finding::Missing { at, phrase } => Question {
                 text: format!(

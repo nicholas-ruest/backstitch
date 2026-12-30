@@ -312,6 +312,7 @@ dependencies = [
  "bs-evidence",
  "bs-gaps",
  "bs-kernel",
+ "bs-probe",
  "bs-source",
  "bs-status",
  "serde",

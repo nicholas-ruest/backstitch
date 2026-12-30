@@ -10,6 +10,7 @@ publish.workspace = true
 serde.workspace = true
 bs-kernel = { path = "../bs-kernel" }
 bs-engine = { path = "../bs-engine" }
+bs-probe = { path = "../bs-probe" }
 bs-gaps = { path = "../bs-gaps" }
 bs-evidence = { path = "../bs-evidence" }
 bs-status = { path = "../bs-status" }
