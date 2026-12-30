@@ -1,0 +1,16 @@
+{
+  "name": "backstitch-web",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "wasm": "wasm-pack build ../crates/bs-wasm --release --target web --out-dir ../../web/src/wasm --out-name backstitch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src e2e",
+    "test": "vitest run src",
+    "build": "vite build",
+    "preview": "vite preview --port 4317 --strictPort",
+    "e2e": "playwright test"
+  }
+}

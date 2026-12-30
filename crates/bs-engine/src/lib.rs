@@ -88,7 +88,10 @@ fn extract(utterances: &mut BTreeMap<UtteranceId, Utterance>, c: &Corrections) -
             return Err(Error::Unknown(format!("line {id}")));
         }
     }
-    let mut claims: Vec<Claim> = utterances.values().filter_map(bs_cues::detect).filter(|x| !c.dismissed.contains(&x.id)).collect();
+    let mut claims: Vec<Claim> = utterances.values().filter_map(bs_cues::detect).collect();
+    // Dismissing one mention dismisses the recap of it too.
+    let gone: Vec<_> = claims.iter().filter(|x| c.dismissed.contains(&x.id)).map(|x| (x.tag.clone(), bs_corroborate::choice(x))).collect();
+    claims.retain(|x| !c.dismissed.contains(&x.id) && !gone.iter().any(|(tag, words)| *tag == x.tag && *words == bs_corroborate::choice(x)));
     for (id, topic) in &c.marked {
         if let Some(u) = utterances.get(id) {
             claims.retain(|x| x.id != *id);
@@ -121,7 +124,20 @@ pub fn analyze(sources: &[Source], log: &[Command]) -> Result<Analysis, Error> {
     let corrections = bs_edit::replay(log)?;
     let mut utterances = ingest(sources)?;
     let claims = extract(&mut utterances, &corrections)?;
-    let topics = bs_topics::assign(&claims, &corrections.topics);
+    // Moving one mention moves every mention of the same choice.
+    let mut overrides = corrections.topics.clone();
+    let before = bs_topics::assign(&claims, &BTreeMap::new());
+    for (id, topic) in &corrections.topics {
+        if let Some(i) = claims.iter().position(|x| x.id == *id) {
+            let words = bs_corroborate::choice(&claims[i]);
+            for (j, x) in claims.iter().enumerate() {
+                if before[j] == before[i] && bs_corroborate::choice(x) == words {
+                    overrides.entry(x.id).or_insert_with(|| topic.clone());
+                }
+            }
+        }
+    }
+    let topics = bs_topics::assign(&claims, &overrides);
     let refs = bs_reference::resolve(&claims, &topics);
     let sequential: Vec<bool> = sources.iter().map(|s| matches!(s.kind, Kind::Chat | Kind::Vtt)).collect();
     let raw = bs_evidence::collect(&claims, &refs, &Sources { utterances: &utterances, sequential: &sequential }, &corrections.pins);
@@ -245,5 +261,14 @@ mod tests {
         assert!(missing(&analyze(&s, &[]).unwrap()));
         let fixed = analyze(&s, &[Command::Supply { text: "budget capped at $40".into(), topic: "budget".into() }]).unwrap();
         assert!(!missing(&fixed));
+    }
+    #[test]
+    fn dismiss_and_move_cover_every_mention() {
+        let a = analyze(&demo(), &[]).unwrap();
+        let d = a.decisions.iter().find(|d| d.mentions.len() == 2).unwrap();
+        let gone = analyze(&demo(), &[Command::Dismiss { id: d.id }]).unwrap();
+        assert_eq!(gone.decisions.len(), a.decisions.len() - 1);
+        let moved = analyze(&demo(), &[Command::Topic { id: d.id, topic: "storage".into() }]).unwrap();
+        assert!(moved.decisions.iter().any(|x| x.topic == "storage" && x.mentions.len() == 2));
     }
 }
