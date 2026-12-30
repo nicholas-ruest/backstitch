@@ -108,6 +108,7 @@ dependencies = [
  "bs-source",
  "bs-status",
  "bs-topics",
+ "bs-workspace",
  "serde",
 ]
 

@@ -58,9 +58,20 @@ pub struct Sources<'a> {
 }
 
 /// Collect constraints from timestamps, line order, references and pins.
-pub fn collect(claims: &[Claim], refs: &[Reference], src: &Sources<'_>, pins: &[(UtteranceId, UtteranceId)]) -> Vec<Constraint> {
+pub fn collect(
+    claims: &[Claim],
+    refs: &[Reference],
+    src: &Sources<'_>,
+    pins: &[(UtteranceId, UtteranceId)],
+) -> Vec<Constraint> {
     let mut out = Vec::new();
-    let mut push = |before: usize, after: usize, reason| out.push(Constraint { before, after, reason });
+    let mut push = |before: usize, after: usize, reason| {
+        out.push(Constraint {
+            before,
+            after,
+            reason,
+        })
+    };
     let at = |c: &Claim| src.utterances.get(&c.id).and_then(|u| u.at);
     for i in 0..claims.len() {
         for j in 0..claims.len() {
@@ -71,17 +82,33 @@ pub fn collect(claims: &[Claim], refs: &[Reference], src: &Sources<'_>, pins: &[
                 }
             }
             if a.id.source == b.id.source && a.id.line < b.id.line {
-                let seq = src.sequential.get(usize::from(a.id.source)).copied().unwrap_or(false);
-                push(i, j, if seq { Reason::ArrivalOrder } else { Reason::NotesOrder });
+                let seq = src
+                    .sequential
+                    .get(usize::from(a.id.source))
+                    .copied()
+                    .unwrap_or(false);
+                push(
+                    i,
+                    j,
+                    if seq {
+                        Reason::ArrivalOrder
+                    } else {
+                        Reason::NotesOrder
+                    },
+                );
             }
         }
     }
     for r in refs {
         if let Some(to) = r.to {
-            push(to, r.from, match r.relation {
-                bs_reference::Relation::Replaces => Reason::Replacement,
-                bs_reference::Relation::ReliesOn => Reason::Reliance,
-            });
+            push(
+                to,
+                r.from,
+                match r.relation {
+                    bs_reference::Relation::Replaces => Reason::Replacement,
+                    bs_reference::Relation::ReliesOn => Reason::Reliance,
+                },
+            );
         }
     }
     let index = |id: UtteranceId| claims.iter().position(|c| c.id == id);
@@ -105,6 +132,15 @@ mod tests {
     fn unknown_pin_is_ignored() {
         let u = BTreeMap::new();
         let id = UtteranceId { source: 0, line: 1 };
-        assert!(collect(&[], &[], &Sources { utterances: &u, sequential: &[] }, &[(id, id)]).is_empty());
+        assert!(collect(
+            &[],
+            &[],
+            &Sources {
+                utterances: &u,
+                sequential: &[]
+            },
+            &[(id, id)]
+        )
+        .is_empty());
     }
 }

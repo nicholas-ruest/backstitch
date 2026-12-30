@@ -26,3 +26,6 @@ bs-edit = { path = "../bs-edit" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+bs-workspace = { path = "../bs-workspace" }

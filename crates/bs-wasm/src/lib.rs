@@ -41,12 +41,18 @@ pub struct Session {
 
 impl Session {
     fn add_inner(&mut self, name: &str, kind: &str, content: &str) -> Result<String, Error> {
-        let kind: Kind = serde_json::from_value(serde_json::Value::String(kind.into())).map_err(|e| Error::Malformed(e.to_string()))?;
-        self.workspace.add_source(Source { name: name.into(), kind, content: content.into() })?;
+        let kind: Kind = serde_json::from_value(serde_json::Value::String(kind.into()))
+            .map_err(|e| Error::Malformed(e.to_string()))?;
+        self.workspace.add_source(Source {
+            name: name.into(),
+            kind,
+            content: content.into(),
+        })?;
         view(&self.workspace)
     }
     fn apply_inner(&mut self, command: &str) -> Result<String, Error> {
-        let command: Command = serde_json::from_str(command).map_err(|e| Error::Malformed(e.to_string()))?;
+        let command: Command =
+            serde_json::from_str(command).map_err(|e| Error::Malformed(e.to_string()))?;
         self.workspace.apply(command)?;
         view(&self.workspace)
     }
@@ -78,11 +84,17 @@ impl Session {
     }
     /// Undo the newest correction.
     pub fn undo(&mut self) -> Result<String, JsError> {
-        self.workspace.undo().and_then(|()| view(&self.workspace)).map_err(js)
+        self.workspace
+            .undo()
+            .and_then(|()| view(&self.workspace))
+            .map_err(js)
     }
     /// Reapply the last undone correction.
     pub fn redo(&mut self) -> Result<String, JsError> {
-        self.workspace.redo().and_then(|()| view(&self.workspace)).map_err(js)
+        self.workspace
+            .redo()
+            .and_then(|()| view(&self.workspace))
+            .map_err(js)
     }
     /// Replace the workspace with a verified export.
     pub fn restore(&mut self, saved: &str) -> Result<String, JsError> {

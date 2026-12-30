@@ -34,16 +34,25 @@ pub fn admit(registry: &mut Vec<Source>, source: Source) -> Result<(), Error> {
         return Err(Error::TooLarge(format!("more than {MAX_SOURCES} sources")));
     }
     if source.content.len() > MAX_SOURCE_BYTES {
-        return Err(Error::TooLarge(format!("{} exceeds {MAX_SOURCE_BYTES} bytes", source.name)));
+        return Err(Error::TooLarge(format!(
+            "{} exceeds {MAX_SOURCE_BYTES} bytes",
+            source.name
+        )));
     }
     if source.name.trim().is_empty() || source.content.trim().is_empty() {
         return Err(Error::Malformed("a source needs a name and content".into()));
     }
     if source.content.contains('\0') {
-        return Err(Error::Malformed(format!("{} contains binary data", source.name)));
+        return Err(Error::Malformed(format!(
+            "{} contains binary data",
+            source.name
+        )));
     }
     if registry.iter().any(|s| s.content == source.content) {
-        return Err(Error::Rejected(format!("{} duplicates an existing source", source.name)));
+        return Err(Error::Rejected(format!(
+            "{} duplicates an existing source",
+            source.name
+        )));
     }
     registry.push(source);
     Ok(())
@@ -51,7 +60,10 @@ pub fn admit(registry: &mut Vec<Source>, source: Source) -> Result<(), Error> {
 
 /// Digest over all sources in order; the root of the receipt chain.
 pub fn registry_digest(registry: &[Source]) -> String {
-    let parts: Vec<&[u8]> = registry.iter().flat_map(|s| [s.name.as_bytes(), s.content.as_bytes()]).collect();
+    let parts: Vec<&[u8]> = registry
+        .iter()
+        .flat_map(|s| [s.name.as_bytes(), s.content.as_bytes()])
+        .collect();
     digest(&parts)
 }
 
@@ -59,7 +71,11 @@ pub fn registry_digest(registry: &[Source]) -> String {
 mod tests {
     use super::*;
     fn s(c: &str) -> Source {
-        Source { name: "n".into(), kind: Kind::Notes, content: c.into() }
+        Source {
+            name: "n".into(),
+            kind: Kind::Notes,
+            content: c.into(),
+        }
     }
     #[test]
     fn rejects_without_mutating() {

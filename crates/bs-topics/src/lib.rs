@@ -18,7 +18,11 @@ fn words(c: &Claim) -> BTreeSet<String> {
 /// Untagged claims link when one replaces words of the other, or word overlap is at least 1/4.
 fn linked(a: &Claim, b: &Claim) -> bool {
     let (wa, wb) = (words(a), words(b));
-    let names = |c: &Claim, w: &BTreeSet<String>| c.replaces.as_ref().is_some_and(|p| content_words(p).iter().any(|x| w.contains(x)));
+    let names = |c: &Claim, w: &BTreeSet<String>| {
+        c.replaces
+            .as_ref()
+            .is_some_and(|p| content_words(p).iter().any(|x| w.contains(x)))
+    };
     if names(a, &wb) || names(b, &wa) {
         return true;
     }
@@ -28,7 +32,10 @@ fn linked(a: &Claim, b: &Claim) -> bool {
 
 /// Assign a topic name to each claim, honouring user overrides.
 pub fn assign(claims: &[Claim], overrides: &BTreeMap<UtteranceId, String>) -> Vec<String> {
-    let fixed: Vec<Option<String>> = claims.iter().map(|c| overrides.get(&c.id).cloned().or_else(|| c.tag.clone())).collect();
+    let fixed: Vec<Option<String>> = claims
+        .iter()
+        .map(|c| overrides.get(&c.id).cloned().or_else(|| c.tag.clone()))
+        .collect();
     let mut parent: Vec<usize> = (0..claims.len()).collect();
     for i in 0..claims.len() {
         for j in 0..i {
@@ -62,7 +69,10 @@ pub fn assign(claims: &[Claim], overrides: &BTreeMap<UtteranceId, String>) -> Ve
         if adopt.len() == 1 {
             names.extend(adopt.into_iter().next().cloned());
         } else {
-            let label = words(&claims[r]).into_iter().max_by_key(|w| (w.len(), w.clone())).unwrap_or_else(|| claims[r].id.to_string());
+            let label = words(&claims[r])
+                .into_iter()
+                .max_by_key(|w| (w.len(), w.clone()))
+                .unwrap_or_else(|| claims[r].id.to_string());
             names.push(label);
         }
     }
@@ -73,11 +83,22 @@ pub fn assign(claims: &[Claim], overrides: &BTreeMap<UtteranceId, String>) -> Ve
 mod tests {
     use super::*;
     fn c(line: u32, text: &str, tag: Option<&str>, replaces: Option<&str>) -> Claim {
-        Claim { id: UtteranceId { source: 0, line }, act: bs_cues::Act::Decide, text: text.into(), tag: tag.map(Into::into), replaces: replaces.map(Into::into), relies_on: None }
+        Claim {
+            id: UtteranceId { source: 0, line },
+            act: bs_cues::Act::Decide,
+            text: text.into(),
+            tag: tag.map(Into::into),
+            replaces: replaces.map(Into::into),
+            relies_on: None,
+        }
     }
     #[test]
     fn replacement_links_to_tagged_topic() {
-        let claims = [c(1, "use sqlite", Some("db"), None), c(2, "postgres instead of sqlite", None, Some("sqlite")), c(3, "ship friday", None, None)];
+        let claims = [
+            c(1, "use sqlite", Some("db"), None),
+            c(2, "postgres instead of sqlite", None, Some("sqlite")),
+            c(3, "ship friday", None, None),
+        ];
         let t = assign(&claims, &BTreeMap::new());
         assert_eq!(t[0], "db");
         assert_eq!(t[1], "db");

@@ -5,7 +5,12 @@ use lol_html::{element, rewrite_str, text, RewriteStrSettings};
 use std::{cell::RefCell, rc::Rc};
 
 fn decode(s: &str) -> String {
-    s.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+    s.replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&")
 }
 
 /// Extract one utterance per block element; line numbers count blocks in document order.
@@ -24,10 +29,16 @@ pub fn parse(source: u16, content: &str) -> Result<Vec<Utterance>, Error> {
             Ok(())
         }));
     rewrite_str(content, settings)
-    .map_err(|e| Error::Malformed(format!("HTML could not be tokenised: {e}")))?;
-    let lines: Vec<String> = blocks.borrow().iter().map(|b| decode(b).split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+        .map_err(|e| Error::Malformed(format!("HTML could not be tokenised: {e}")))?;
+    let lines: Vec<String> = blocks
+        .borrow()
+        .iter()
+        .map(|b| decode(b).split_whitespace().collect::<Vec<_>>().join(" "))
+        .collect();
     if lines.iter().all(String::is_empty) {
-        return Err(Error::Malformed("no paragraph, list item or table cell text found".into()));
+        return Err(Error::Malformed(
+            "no paragraph, list item or table cell text found".into(),
+        ));
     }
     Ok(bs_ingest_text::parse(source, &lines.join("\n")))
 }
@@ -37,7 +48,11 @@ mod tests {
     use super::*;
     #[test]
     fn reads_blocks_and_ignores_script() {
-        let u = parse(0, "<script>decided: evil</script><ul><li>10:00 Ana: use <b>R2</b> &amp; D1</li></ul>").unwrap();
+        let u = parse(
+            0,
+            "<script>decided: evil</script><ul><li>10:00 Ana: use <b>R2</b> &amp; D1</li></ul>",
+        )
+        .unwrap();
         assert_eq!(u.len(), 1);
         assert_eq!(u[0].text, "use R2 & D1");
     }

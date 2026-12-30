@@ -35,8 +35,14 @@ mod tests {
     use super::*;
     #[test]
     fn certain_chain_and_tie() {
-        assert_eq!(project(&bs_order::solve(2, &[(0, 1, 1)])), vec![Status::Superseded, Status::Current]);
-        assert_eq!(project(&bs_order::solve(2, &[])), vec![Status::Contested, Status::Contested]);
+        assert_eq!(
+            project(&bs_order::solve(2, &[(0, 1, 1)])),
+            vec![Status::Superseded, Status::Current]
+        );
+        assert_eq!(
+            project(&bs_order::solve(2, &[])),
+            vec![Status::Contested, Status::Contested]
+        );
         assert_eq!(project(&bs_order::solve(1, &[])), vec![Status::Current]);
     }
 }

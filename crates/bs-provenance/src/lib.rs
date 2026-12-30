@@ -10,7 +10,10 @@ pub fn digest(parts: &[&[u8]]) -> String {
         buf.extend_from_slice(&(p.len() as u64).to_le_bytes());
         buf.extend_from_slice(p);
     }
-    shake256_256(&buf).iter().map(|b| format!("{b:02x}")).collect()
+    shake256_256(&buf)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// One link in the chain.
@@ -34,7 +37,10 @@ pub fn verify(root: &str, chain: &[Link]) -> Result<(), Error> {
     let mut prev = root.to_string();
     for (i, l) in chain.iter().enumerate() {
         if digest(&[prev.as_bytes(), l.event.as_bytes()]) != l.hash {
-            return Err(Error::Rejected(format!("receipt chain broken at entry {}", i + 1)));
+            return Err(Error::Rejected(format!(
+                "receipt chain broken at entry {}",
+                i + 1
+            )));
         }
         prev.clone_from(&l.hash);
     }

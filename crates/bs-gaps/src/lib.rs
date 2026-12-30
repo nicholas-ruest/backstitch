@@ -45,14 +45,32 @@ pub enum Finding {
 
 /// Missing-record findings, one per referring line and phrase.
 pub fn missing(refs: &[Reference], ids: &[UtteranceId]) -> Vec<Finding> {
-    refs.iter().filter(|r| r.to.is_none()).map(|r| Finding::Missing { at: ids[r.from], phrase: r.phrase.clone() }).collect()
+    refs.iter()
+        .filter(|r| r.to.is_none())
+        .map(|r| Finding::Missing {
+            at: ids[r.from],
+            phrase: r.phrase.clone(),
+        })
+        .collect()
 }
 
 /// Live dependents of superseded claims.
-pub fn stale(statuses: &[Status], ids: &[UtteranceId], dependents: impl Fn(usize) -> Vec<usize>) -> Vec<Finding> {
+pub fn stale(
+    statuses: &[Status],
+    ids: &[UtteranceId],
+    dependents: impl Fn(usize) -> Vec<usize>,
+) -> Vec<Finding> {
     (0..ids.len())
         .filter(|&i| statuses[i] == Status::Superseded)
-        .flat_map(|i| dependents(i).into_iter().filter(|&d| statuses[d] != Status::Superseded).map(move |d| Finding::Stale { at: ids[d], relies_on: ids[i] }))
+        .flat_map(|i| {
+            dependents(i)
+                .into_iter()
+                .filter(|&d| statuses[d] != Status::Superseded)
+                .map(move |d| Finding::Stale {
+                    at: ids[d],
+                    relies_on: ids[i],
+                })
+        })
         .collect()
 }
 
@@ -62,7 +80,17 @@ mod tests {
     #[test]
     fn stale_only_flags_live_dependents() {
         let id = |line| UtteranceId { source: 0, line };
-        let f = stale(&[Status::Superseded, Status::Current, Status::Superseded], &[id(1), id(2), id(3)], |i| if i == 0 { vec![1, 2] } else { vec![] });
-        assert_eq!(f, vec![Finding::Stale { at: id(2), relies_on: id(1) }]);
+        let f = stale(
+            &[Status::Superseded, Status::Current, Status::Superseded],
+            &[id(1), id(2), id(3)],
+            |i| if i == 0 { vec![1, 2] } else { vec![] },
+        );
+        assert_eq!(
+            f,
+            vec![Finding::Stale {
+                at: id(2),
+                relies_on: id(1)
+            }]
+        );
     }
 }

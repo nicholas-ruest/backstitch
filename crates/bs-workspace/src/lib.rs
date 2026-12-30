@@ -32,7 +32,11 @@ fn chain(sources: &[Source], log: &[Command]) -> Result<Vec<Link>, Error> {
     let root = registry_digest(sources);
     let mut out = Vec::new();
     for c in log {
-        append(&root, &mut out, serde_json::to_string(c).map_err(|e| Error::Malformed(e.to_string()))?);
+        append(
+            &root,
+            &mut out,
+            serde_json::to_string(c).map_err(|e| Error::Malformed(e.to_string()))?,
+        );
     }
     Ok(out)
 }
@@ -71,7 +75,11 @@ impl Workspace {
     }
     /// Reapply the most recently undone correction.
     pub fn redo(&mut self) -> Result<(), Error> {
-        let command = self.redo.last().cloned().ok_or_else(|| Error::Rejected("nothing to redo".into()))?;
+        let command = self
+            .redo
+            .last()
+            .cloned()
+            .ok_or_else(|| Error::Rejected("nothing to redo".into()))?;
         self.commit(command)?;
         self.redo.pop();
         Ok(())
@@ -99,17 +107,26 @@ impl Workspace {
     }
     /// Portable JSON.
     pub fn export(&self) -> Result<String, Error> {
-        serde_json::to_string_pretty(&Saved { schema: SCHEMA.into(), sources: self.sources.clone(), log: self.log.clone(), receipts: self.receipts.clone() })
-            .map_err(|e| Error::Malformed(e.to_string()))
+        serde_json::to_string_pretty(&Saved {
+            schema: SCHEMA.into(),
+            sources: self.sources.clone(),
+            log: self.log.clone(),
+            receipts: self.receipts.clone(),
+        })
+        .map_err(|e| Error::Malformed(e.to_string()))
     }
     /// Parse and fully verify an export. Returns a new workspace; the caller's is untouched on error.
     pub fn import(text: &str) -> Result<Self, Error> {
         if text.len() > MAX_IMPORT {
             return Err(Error::TooLarge("import larger than 2 MiB".into()));
         }
-        let saved: Saved = serde_json::from_str(text).map_err(|e| Error::Malformed(e.to_string()))?;
+        let saved: Saved =
+            serde_json::from_str(text).map_err(|e| Error::Malformed(e.to_string()))?;
         if saved.schema != SCHEMA {
-            return Err(Error::Rejected(format!("unsupported schema {}", saved.schema)));
+            return Err(Error::Rejected(format!(
+                "unsupported schema {}",
+                saved.schema
+            )));
         }
         let mut sources = Vec::new();
         for s in saved.sources {
@@ -117,10 +134,17 @@ impl Workspace {
         }
         verify(&registry_digest(&sources), &saved.receipts)?;
         if saved.receipts != chain(&sources, &saved.log)? {
-            return Err(Error::Rejected("receipts do not match the correction log".into()));
+            return Err(Error::Rejected(
+                "receipts do not match the correction log".into(),
+            ));
         }
         analyze(&sources, &saved.log)?;
-        Ok(Self { sources, log: saved.log, receipts: saved.receipts, redo: Vec::new() })
+        Ok(Self {
+            sources,
+            log: saved.log,
+            receipts: saved.receipts,
+            redo: Vec::new(),
+        })
     }
 }
 
@@ -131,22 +155,37 @@ mod tests {
     use bs_source::Kind;
     fn ws() -> Workspace {
         let mut w = Workspace::default();
-        w.add_source(Source { name: "n".into(), kind: Kind::Notes, content: "Decided: use sqlite\nDecided: use postgres instead of sqlite".into() }).unwrap();
-        w.apply(Command::Dismiss { id: UtteranceId { source: 0, line: 1 } }).unwrap();
+        w.add_source(Source {
+            name: "n".into(),
+            kind: Kind::Notes,
+            content: "Decided: use sqlite\nDecided: use postgres instead of sqlite".into(),
+        })
+        .unwrap();
+        w.apply(Command::Dismiss {
+            id: UtteranceId { source: 0, line: 1 },
+        })
+        .unwrap();
         w
     }
     #[test]
     fn roundtrip_then_tamper() {
         let w = ws();
         let text = w.export().unwrap();
-        assert_eq!(Workspace::import(&text).unwrap().analysis().unwrap(), w.analysis().unwrap());
+        assert_eq!(
+            Workspace::import(&text).unwrap().analysis().unwrap(),
+            w.analysis().unwrap()
+        );
         assert!(Workspace::import(&text.replace("use sqlite", "use mysql")).is_err());
     }
     #[test]
     fn failed_apply_keeps_state_and_undo_restores() {
         let mut w = ws();
         let before = w.export().unwrap();
-        assert!(w.apply(Command::Dismiss { id: UtteranceId { source: 3, line: 1 } }).is_err());
+        assert!(w
+            .apply(Command::Dismiss {
+                id: UtteranceId { source: 3, line: 1 }
+            })
+            .is_err());
         assert_eq!(w.export().unwrap(), before);
         w.undo().unwrap();
         assert!(w.log().is_empty());

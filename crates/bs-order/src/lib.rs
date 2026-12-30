@@ -34,7 +34,10 @@ fn solve_dp(n: usize, w: &[Vec<u64>], force: Option<(usize, usize)>) -> (u64, Ve
                 continue;
             }
             // Placing v now breaks "v before u" for every u already placed.
-            let add: u64 = (0..n).filter(|u| mask & (1 << u) != 0).map(|u| w[v][u]).sum();
+            let add: u64 = (0..n)
+                .filter(|u| mask & (1 << u) != 0)
+                .map(|u| w[v][u])
+                .sum();
             let next = mask | (1 << v);
             let cost = best[mask].saturating_add(add);
             if cost < best[next] || (cost == best[next] && v > last[next]) {
@@ -57,7 +60,12 @@ fn solve_dp(n: usize, w: &[Vec<u64>], force: Option<(usize, usize)>) -> (u64, Ve
 /// Solve a topic. `edges` are `(before, after, weight)`; out-of-range or self edges are ignored.
 pub fn solve(n: usize, edges: &[(usize, usize, u32)]) -> Solution {
     if n == 0 || n > EXACT_LIMIT {
-        return Solution { order: (0..n).collect(), cost: 0, certain: vec![vec![false; n]; n], exact: n == 0 };
+        return Solution {
+            order: (0..n).collect(),
+            cost: 0,
+            certain: vec![vec![false; n]; n],
+            exact: n == 0,
+        };
     }
     let mut w = vec![vec![0u64; n]; n];
     for &(a, b, x) in edges {
@@ -73,7 +81,12 @@ pub fn solve(n: usize, edges: &[(usize, usize, u32)]) -> Solution {
             certain[a][b] = solve_dp(n, &w, Some((b, a))).0 > cost;
         }
     }
-    Solution { order, cost, certain, exact: true }
+    Solution {
+        order,
+        cost,
+        certain,
+        exact: true,
+    }
 }
 
 #[cfg(test)]
@@ -83,7 +96,12 @@ mod tests {
         fn go(p: &mut Vec<usize>, k: usize, e: &[(usize, usize, u32)], best: &mut u64) {
             if k == p.len() {
                 let pos = |x| p.iter().position(|&y| y == x).unwrap_or(0);
-                *best = (*best).min(e.iter().filter(|&&(a, b, _)| pos(a) > pos(b)).map(|x| u64::from(x.2)).sum());
+                *best = (*best).min(
+                    e.iter()
+                        .filter(|&&(a, b, _)| pos(a) > pos(b))
+                        .map(|x| u64::from(x.2))
+                        .sum(),
+                );
                 return;
             }
             for i in k..p.len() {
@@ -105,7 +123,10 @@ mod tests {
                 (s >> 33) % m
             };
             let n = 2 + r(5) as usize;
-            let e: Vec<_> = (0..r(14)).map(|_| (r(n as u64) as usize, r(n as u64) as usize, 1 + r(9) as u32)).filter(|x| x.0 != x.1).collect();
+            let e: Vec<_> = (0..r(14))
+                .map(|_| (r(n as u64) as usize, r(n as u64) as usize, 1 + r(9) as u32))
+                .filter(|x| x.0 != x.1)
+                .collect();
             assert_eq!(solve(n, &e).cost, brute(n, &e));
         }
     }

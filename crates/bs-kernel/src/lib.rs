@@ -79,9 +79,10 @@ impl std::error::Error for Error {}
 /// Lower-cased content words, used for matching. Stop words are dropped.
 pub fn content_words(text: &str) -> Vec<String> {
     const STOP: &[&str] = &[
-        "the", "a", "an", "to", "of", "for", "and", "or", "we", "is", "are", "be", "will", "on", "in", "it", "that",
-        "this", "with", "as", "our", "let", "lets", "go", "decided", "decision", "agreed", "use", "using", "ll",
-        "instead", "after", "because", "given", "per", "now", "not", "no", "longer", "so", "then", "from", "at",
+        "the", "a", "an", "to", "of", "for", "and", "or", "we", "is", "are", "be", "will", "on",
+        "in", "it", "that", "this", "with", "as", "our", "let", "lets", "go", "decided",
+        "decision", "agreed", "use", "using", "ll", "instead", "after", "because", "given", "per",
+        "now", "not", "no", "longer", "so", "then", "from", "at",
     ];
     let mut out: Vec<String> = text
         .split(|c: char| !c.is_alphanumeric())
@@ -103,6 +104,9 @@ mod tests {
     }
     #[test]
     fn content_words_drop_stop_words_and_dedupe() {
-        assert_eq!(content_words("We will use Postgres, postgres!"), vec!["postgres"]);
+        assert_eq!(
+            content_words("We will use Postgres, postgres!"),
+            vec!["postgres"]
+        );
     }
 }

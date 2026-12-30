@@ -13,7 +13,16 @@ pub struct Dependencies {
 /// Build the graph for `claims` claim nodes.
 pub fn build(claims: usize, refs: &[Reference]) -> Dependencies {
     let mut dag = QueryDag::new();
-    let ids: Vec<usize> = (0..claims).map(|i| dag.add_node(OperatorNode::new(i, OperatorType::SeqScan { table: i.to_string() }))).collect();
+    let ids: Vec<usize> = (0..claims)
+        .map(|i| {
+            dag.add_node(OperatorNode::new(
+                i,
+                OperatorType::SeqScan {
+                    table: i.to_string(),
+                },
+            ))
+        })
+        .collect();
     let mut cycles = Vec::new();
     for r in refs.iter().filter(|r| r.relation == Relation::ReliesOn) {
         if let Some(to) = r.to {
@@ -28,9 +37,13 @@ pub fn build(claims: usize, refs: &[Reference]) -> Dependencies {
 impl Dependencies {
     /// Every claim that directly or transitively relies on `claim`, sorted.
     pub fn dependents(&self, claim: usize) -> Vec<usize> {
-        let Some(&node) = self.ids.get(claim) else { return Vec::new() };
+        let Some(&node) = self.ids.get(claim) else {
+            return Vec::new();
+        };
         let found = self.dag.descendants(node);
-        (0..self.ids.len()).filter(|&i| found.contains(&self.ids[i])).collect()
+        (0..self.ids.len())
+            .filter(|&i| found.contains(&self.ids[i]))
+            .collect()
     }
 }
 
@@ -38,7 +51,12 @@ impl Dependencies {
 mod tests {
     use super::*;
     fn dep(from: usize, to: usize) -> Reference {
-        Reference { from, to: Some(to), phrase: String::new(), relation: Relation::ReliesOn }
+        Reference {
+            from,
+            to: Some(to),
+            phrase: String::new(),
+            relation: Relation::ReliesOn,
+        }
     }
     #[test]
     fn transitive_dependents_and_cycle_rejection() {

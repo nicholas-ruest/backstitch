@@ -15,7 +15,8 @@ fn clock(s: &str) -> Option<i64> {
     let h: i64 = it.next()?.parse().ok()?;
     let m: i64 = it.next().filter(|m| m.len() == 2)?.parse().ok()?;
     let rest = it.next().map_or(Some(0.0), |x| x.parse::<f64>().ok())?;
-    (it.next().is_none() && (0..24).contains(&h) && (0..60).contains(&m) && rest < 60.0).then_some(h * 60 + m)
+    (it.next().is_none() && (0..24).contains(&h) && (0..60).contains(&m) && rest < 60.0)
+        .then_some(h * 60 + m)
 }
 
 fn date(s: &str) -> Option<i64> {

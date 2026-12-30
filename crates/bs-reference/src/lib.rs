@@ -41,7 +41,9 @@ fn matches(claims: &[Claim], topics: &[String], from: usize, phrase: &str) -> Ve
                 !r.is_empty() && r.iter().all(|w| wanted.contains(w))
             });
             let have = content_words(&claims[i].text);
-            !rejects && (wanted.iter().all(|w| have.contains(w)) || wanted.iter().any(|w| *w == topics[i]))
+            !rejects
+                && (wanted.iter().all(|w| have.contains(w))
+                    || wanted.iter().any(|w| *w == topics[i]))
         })
         .collect()
 }
@@ -50,13 +52,26 @@ fn matches(claims: &[Claim], topics: &[String], from: usize, phrase: &str) -> Ve
 pub fn resolve(claims: &[Claim], topics: &[String]) -> Vec<Reference> {
     let mut out = Vec::new();
     for (from, c) in claims.iter().enumerate() {
-        for (phrase, relation) in [(&c.replaces, Relation::Replaces), (&c.relies_on, Relation::ReliesOn)] {
+        for (phrase, relation) in [
+            (&c.replaces, Relation::Replaces),
+            (&c.relies_on, Relation::ReliesOn),
+        ] {
             let Some(phrase) = phrase else { continue };
             let found = matches(claims, topics, from, phrase);
             if found.is_empty() {
-                out.push(Reference { from, to: None, phrase: phrase.clone(), relation });
+                out.push(Reference {
+                    from,
+                    to: None,
+                    phrase: phrase.clone(),
+                    relation,
+                });
             }
-            out.extend(found.into_iter().map(|to| Reference { from, to: Some(to), phrase: phrase.clone(), relation }));
+            out.extend(found.into_iter().map(|to| Reference {
+                from,
+                to: Some(to),
+                phrase: phrase.clone(),
+                relation,
+            }));
         }
     }
     out
@@ -68,7 +83,13 @@ mod tests {
     use bs_cues::detect;
     use bs_kernel::{Utterance, UtteranceId};
     fn c(line: u32, t: &str) -> Claim {
-        detect(&Utterance { id: UtteranceId { source: 0, line }, speaker: None, at: None, text: t.into() }).unwrap()
+        detect(&Utterance {
+            id: UtteranceId { source: 0, line },
+            speaker: None,
+            at: None,
+            text: t.into(),
+        })
+        .unwrap()
     }
     #[test]
     fn dangling_reference_is_reported() {
@@ -78,7 +99,10 @@ mod tests {
     }
     #[test]
     fn resolves_to_original_choice() {
-        let claims = [c(1, "Decided: use sqlite"), c(2, "Going with postgres instead of sqlite")];
+        let claims = [
+            c(1, "Decided: use sqlite"),
+            c(2, "Going with postgres instead of sqlite"),
+        ];
         let r = resolve(&claims, &["db".into(), "db".into()]);
         assert_eq!(r[0].to, Some(0));
     }

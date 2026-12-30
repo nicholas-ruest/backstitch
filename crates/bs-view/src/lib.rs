@@ -91,36 +91,93 @@ pub fn reading(a: &Analysis) -> Reading {
             Status::Superseded => "Later replaced".to_string(),
             Status::Contested => "May or may not be current".to_string(),
         };
-        margins.extend(d.mentions.iter().map(|m| Margin { id: m.id, decision: i, note: note.clone(), status: d.status }));
+        margins.extend(d.mentions.iter().map(|m| Margin {
+            id: m.id,
+            decision: i,
+            note: note.clone(),
+            status: d.status,
+        }));
         if threads.last().is_none_or(|t| t.topic != d.topic) {
-            threads.push(Thread { topic: d.topic.clone(), standing: "Latest decision unconfirmed".into(), steps: Vec::new() });
+            threads.push(Thread {
+                topic: d.topic.clone(),
+                standing: "Latest decision unconfirmed".into(),
+                steps: Vec::new(),
+            });
         }
-        let Some(t) = threads.last_mut() else { continue };
+        let Some(t) = threads.last_mut() else {
+            continue;
+        };
         if d.status == Status::Current {
             t.standing = "Settled".into();
         }
         let link = if d.position == 0 {
             String::new()
         } else {
-            let reason = a.constraints.iter().filter(|c| c.after == i && c.before + 1 == i).map(|c| c.reason).max();
+            let reason = a
+                .constraints
+                .iter()
+                .filter(|c| c.after == i && c.before + 1 == i)
+                .map(|c| c.reason)
+                .max();
             because(reason, d.certain).to_string()
         };
-        t.steps.push(Step { decision: i, link, certain: d.certain });
+        t.steps.push(Step {
+            decision: i,
+            link,
+            certain: d.certain,
+        });
     }
     let find = |id: &UtteranceId| a.decisions.iter().position(|d| d.id == *id);
-    let quote = |id: &UtteranceId| find(id).map_or_else(|| id.to_string(), |i| format!("“{}”", a.decisions[i].text));
+    let quote = |id: &UtteranceId| {
+        find(id).map_or_else(|| id.to_string(), |i| format!("“{}”", a.decisions[i].text))
+    };
     let questions = a
         .findings
         .iter()
         .map(|f| match f {
-            Finding::Missing { at, phrase } => Question { text: format!("{} mentions “{phrase}”, but no source records that decision.", quote(at)), decision: find(at), missing: Some(phrase.clone()) },
-            Finding::Unordered { topic, candidates } => Question { text: format!("Which {topic} decision came last? The sources do not say."), decision: candidates.first().and_then(find), missing: None },
-            Finding::Stale { at, relies_on } => Question { text: format!("{} rests on {}, which was later replaced. Still right?", quote(at), quote(relies_on)), decision: find(at), missing: None },
-            Finding::Circular { at, other } => Question { text: format!("{} and {} each say they depend on the other.", quote(at), quote(other)), decision: find(at), missing: None },
-            Finding::Oversized { topic } => Question { text: format!("The {topic} thread is too long to order reliably."), decision: None, missing: None },
+            Finding::Missing { at, phrase } => Question {
+                text: format!(
+                    "{} mentions “{phrase}”, but no source records that decision.",
+                    quote(at)
+                ),
+                decision: find(at),
+                missing: Some(phrase.clone()),
+            },
+            Finding::Unordered { topic, candidates } => Question {
+                text: format!("Which {topic} decision came last? The sources do not say."),
+                decision: candidates.first().and_then(find),
+                missing: None,
+            },
+            Finding::Stale { at, relies_on } => Question {
+                text: format!(
+                    "{} rests on {}, which was later replaced. Still right?",
+                    quote(at),
+                    quote(relies_on)
+                ),
+                decision: find(at),
+                missing: None,
+            },
+            Finding::Circular { at, other } => Question {
+                text: format!(
+                    "{} and {} each say they depend on the other.",
+                    quote(at),
+                    quote(other)
+                ),
+                decision: find(at),
+                missing: None,
+            },
+            Finding::Oversized { topic } => Question {
+                text: format!("The {topic} thread is too long to order reliably."),
+                decision: None,
+                missing: None,
+            },
         })
         .collect();
-    Reading { margins, threads, questions }
+    Reading {
+        margins,
+        threads,
+        questions,
+    }
 }
 
 #[cfg(test)]
@@ -131,7 +188,13 @@ mod tests {
     fn margins_threads_and_questions_agree() {
         let s = vec![Source { name: "c".into(), kind: Kind::Chat, content: "[db] decided sqlite\n[db] switch to postgres instead of sqlite\n[ui] decided dark mode given the brand decision".into() }];
         let r = reading(&bs_engine::analyze(&s, &[]).unwrap());
-        assert_eq!(r.threads.iter().map(|t| t.topic.as_str()).collect::<Vec<_>>(), vec!["db", "ui"]);
+        assert_eq!(
+            r.threads
+                .iter()
+                .map(|t| t.topic.as_str())
+                .collect::<Vec<_>>(),
+            vec!["db", "ui"]
+        );
         assert_eq!(r.threads[0].steps[1].link, "replaces the one above");
         assert_eq!(r.threads[0].standing, "Settled");
         assert_eq!(r.margins.len(), 3);
