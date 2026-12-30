@@ -46,11 +46,15 @@ function act(operation: () => string, done: string): boolean {
 
 const command = (value: object, done: string) => act(() => session.apply(JSON.stringify(value)), done);
 
+/** Open on the decision with the most citations, so source and reading appear together. */
+function opening(): Id | null {
+  return [...view.analysis.decisions].sort((a, b) => b.mentions.length - a.mentions.length || Number(b.status === 'current') - Number(a.status === 'current'))[0]?.id ?? null;
+}
+
 function loadSample(): void {
   session = new Session();
   for (const s of SAMPLE) view = parse(session.add_source(s.name, s.kind, s.content));
-  const d = view.analysis.decisions.find((x) => x.topic === 'index' && x.status === 'current');
-  selected = d?.id ?? null;
+  selected = opening();
   sheetOpen = false;
 }
 
@@ -85,7 +89,7 @@ function timeline(): string {
   return `${questions.length ? `<section class="questions" aria-labelledby="q"><h2 id="q">To settle</h2><ul>${questions.map((q, i) =>
       `<li><button data-question="${i}">${h(q.text)}</button></li>`).join('')}</ul></section>` : ''}
     <section aria-labelledby="t"><h2 id="t">Decision timeline</h2>${view.reading.threads.map((t) => `
-      <div class="thread"><h3>${h(t.topic)} <span class="${t.standing === 'Settled' ? 'ok' : 'open'}">${h(t.standing)}</span></h3>
+      <div class="thread"><h3>${h(t.topic)} <span class="${t.standing === 'Settled' ? 'ok' : 'unsettled'}">${h(t.standing)}</span></h3>
       <ol>${t.steps.map((s) => {
         const d = view.analysis.decisions[s.decision] as Decision;
         return `<li class="${s.certain ? '' : 'loose'}">${s.link ? `<span class="link">${h(s.link)}</span>` : ''}
@@ -315,7 +319,7 @@ async function start(): Promise<void> {
     try {
       session = new Session();
       view = parse(session.restore(saved));
-      selected = view.analysis.decisions.find((d) => d.status === 'current')?.id ?? null;
+      selected = opening();
     } catch (error) {
       loadSample();
       notice = { tone: 'error', text: `The saved desk could not be verified, so the sample is shown. ${error instanceof Error ? error.message : ''}` };

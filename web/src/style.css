@@ -49,7 +49,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 19rem 22rem; height:
 .questions button { width: 100%; text-align: left; border: 0; border-left: 3px solid var(--thread); border-radius: 0; padding: .4rem .6rem; margin-bottom: .4rem; line-height: 1.4; }
 .thread { margin-bottom: 1.25rem; }
 .thread h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--s1); text-transform: capitalize; }
-.thread h3 span { font-size: var(--s0); font-weight: 500; text-transform: none; } .ok { color: var(--ok); } .open { color: var(--open); }
+.thread h3 span { font-size: var(--s0); font-weight: 500; text-transform: none; } .ok { color: var(--ok); } .unsettled { color: var(--open); }
 .thread li { position: relative; }
 .thread li + li::before { content: ''; position: absolute; left: 11px; top: -6px; height: 34px; border-left: 2px solid var(--thread); }
 .thread li.loose::before { border-left-style: dashed; }
@@ -86,8 +86,8 @@ footer { padding: .4rem 1.25rem; border-top: 1px solid var(--rule); font-size: v
 @media (max-width: 899px) {
   header { flex-wrap: wrap; gap: .5rem; padding: .6rem .75rem; }
   header p { display: none; }
-  nav { width: 100%; flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
-  nav button, .file { min-height: 44px; flex: none; }
+  nav { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+  nav button, .file { min-height: 44px; justify-content: center; padding: 0 .25rem; }
   .tabs { display: grid; grid-template-columns: 1fr 1fr; position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); }
   .tabs button { justify-content: center; min-height: 46px; border: 0; border-radius: 0; border-bottom: 3px solid transparent; }
   .tabs button[aria-pressed='true'] { border-bottom-color: var(--thread); font-weight: 600; }

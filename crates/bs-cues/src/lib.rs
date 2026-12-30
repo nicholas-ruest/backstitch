@@ -61,7 +61,7 @@ pub fn detect(u: &Utterance) -> Option<Claim> {
         return None;
     }
     let revise = ["instead of ", "revert", "no longer ", "scrap ", "cancel ", "replace ", "switching from ", "switch from ", "rolled back"];
-    let decide = ["decided", "decision:", "agreed", "we'll ", "we will ", "let's go with", "going with", "approved", "switch to", "we are using", "final:"];
+    let decide = ["decided", "decision:", "agreed", "we'll ", "we will ", "switching to ", "let's go with", "going with", "approved", "switch to", "we are using", "final:"];
     let act = if revise.iter().any(|c| lower.contains(c)) {
         Act::Revise
     } else if decide.iter().any(|c| lower.contains(c)) {

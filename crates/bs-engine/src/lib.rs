@@ -192,7 +192,15 @@ pub fn analyze(sources: &[Source], log: &[Command]) -> Result<Analysis, Error> {
         }
     }
 
-    let graph = bs_graph::build(groups.len(), &grefs);
+    // A phrase such as "the index decision" may match old and new records. It relies on the
+    // old one only when no live record matches it (ADR-0016).
+    let live = |r: &bs_reference::Reference| r.to.is_some_and(|t| statuses[t] != Status::Superseded);
+    let reliance: Vec<bs_reference::Reference> = grefs
+        .iter()
+        .filter(|r| live(r) || !grefs.iter().any(|o| o.from == r.from && o.phrase == r.phrase && o.relation == r.relation && live(o)))
+        .cloned()
+        .collect();
+    let graph = bs_graph::build(groups.len(), &reliance);
     findings.extend(graph.cycles.iter().map(|&(a, b)| bs_gaps::Finding::Circular { at: ids[a], other: ids[b] }));
     findings.extend(bs_gaps::stale(&statuses, &ids, |i| graph.dependents(i)));
 
@@ -270,5 +278,12 @@ mod tests {
         assert_eq!(gone.decisions.len(), a.decisions.len() - 1);
         let moved = analyze(&demo(), &[Command::Topic { id: d.id, topic: "storage".into() }]).unwrap();
         assert!(moved.decisions.iter().any(|x| x.topic == "storage" && x.mentions.len() == 2));
+    }
+    #[test]
+    fn stale_needs_every_match_to_be_replaced() {
+        let chat = |third: &str| vec![src(Kind::Chat, &format!("[i] decided nightly builds\n[i] switch to live builds instead of nightly\n{third}"))];
+        let stale = |s: &[Source]| analyze(s, &[]).unwrap().findings.iter().any(|f| matches!(f, bs_gaps::Finding::Stale { .. }));
+        assert!(!stale(&chat("[o] decided on-call rota after the i decision")));
+        assert!(stale(&chat("[o] decided on-call rota after the nightly builds decision")));
     }
 }

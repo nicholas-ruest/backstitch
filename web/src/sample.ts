@@ -5,6 +5,7 @@ export const SAMPLE = [
     content: `09:02 Priya: Morning. Goal today is to close the open questions on the help-centre search.
 09:05 Tomas: [index] Decided: we build the index nightly from the docs export.
 09:11 Wen: [rollout] Agreed, support team gets it first.
+09:20 Ada: [support] We'll staff a morning check after the nightly build decision.
 09:40 Ada: exports took 50 minutes again last night, FYI
 10:15 Tomas: [index] Switching to on-publish updates instead of nightly. Editors can't wait a day.
 10:22 Priya: [hosting] We'll run it on the shared cluster given the budget decision.

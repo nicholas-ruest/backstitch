@@ -4,14 +4,15 @@ use bs_cues::Claim;
 use bs_kernel::content_words;
 use std::collections::BTreeSet;
 
-/// What a claim chooses: its words minus what it rejects or relies on and filler verbs.
+/// What a claim chooses: the words of its first sentence minus what it rejects or relies on and filler verbs.
 pub fn choice(c: &Claim) -> BTreeSet<String> {
     const FILLER: &[&str] = &["switch", "switching", "going", "final", "approved", "moving", "move", "are"];
     let mut drop: BTreeSet<String> = FILLER.iter().map(|s| (*s).to_string()).collect();
     for p in [&c.replaces, &c.relies_on].into_iter().flatten() {
         drop.extend(content_words(p));
     }
-    content_words(&c.text).into_iter().filter(|w| !drop.contains(w) && w != "replaces" && w != "replace").collect()
+    let first = c.text.split_once(". ").map_or(c.text.as_str(), |x| x.0);
+    content_words(first).into_iter().filter(|w| !drop.contains(w) && w != "replaces" && w != "replace").collect()
 }
 
 /// Partition claim indices into decisions. Each group is non-empty and in claim order.
@@ -51,6 +52,11 @@ mod tests {
         let claims = [c(0, 1, "Decided: use postgres"), c(1, 1, "Switch to postgres instead of sqlite")];
         // "use" is a stop word, so both choose {postgres}.
         assert_eq!(group(&claims, &["db".into(), "db".into()]), vec![vec![0, 1]]);
+    }
+    #[test]
+    fn later_sentences_are_commentary() {
+        let claims = [c(0, 1, "Switching to live updates. Editors cannot wait."), c(1, 1, "Switching to live updates.")];
+        assert_eq!(group(&claims, &["i".into(), "i".into()]).len(), 1);
     }
     #[test]
     fn a_return_to_an_old_choice_stays_separate() {
